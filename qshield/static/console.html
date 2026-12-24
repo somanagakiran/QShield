@@ -558,17 +558,25 @@ async function api(path, body) {
 
 // which: "choose" (pick Individual / Company), "setup" (first run on this PC), "login"
 let CHOSEN_MODE = "individual";
-const signedOutView = () => (INFO.demo || !INFO.initialized) ? "choose" : "login";
+// The desktop app and the public demo always open on the Individual / Company choice.
+// Only a company dashboard server (not on this PC) goes straight to its sign-in.
+const CHOOSER = () => INFO.demo || INFO.local || !INFO.initialized;
+const signedOutView = () => CHOOSER() ? "choose" : "login";
+let PICKED = null;   // workspace picked on the opening page, applied after sign-in
 function showAuth(which) {
   $("consoleView").classList.add("hidden"); $("authView").classList.remove("hidden");
   const modal = which === "setup" || which === "login";
-  $("chooseBox").classList.toggle("hidden", !INFO.demo && INFO.initialized);
+  $("chooseBox").classList.toggle("hidden", !CHOOSER());
   $("demoNote").classList.toggle("hidden", !INFO.demo);
   $("ownerBtn").classList.toggle("hidden", !INFO.demo);
   $("authModal").classList.toggle("hidden", !modal);
   $("setupForm").classList.toggle("hidden", which !== "setup"); $("loginForm").classList.toggle("hidden", which !== "login");
-  $("modalClose").classList.toggle("hidden", which === "login" && !INFO.demo);
-  $("loginSub").textContent = INFO.demo ? "Owner access to this QShield deployment." : "Enter your QShield password.";
+  $("modalClose").classList.toggle("hidden", which === "login" && !CHOOSER());
+  const ready = INFO.local && !INFO.demo && INFO.initialized;
+  document.querySelectorAll(".choice .go").forEach(g => g.firstChild.textContent =
+    (ready ? "Open " : "Start as ") + (g.closest(".choice").dataset.mode === "company" ? (ready ? "company workspace " : "a company ") : (ready ? "individual workspace " : "an individual ")));
+  $("loginSub").textContent = INFO.demo ? "Owner access to this QShield deployment."
+    : PICKED ? `Enter your QShield password to open the ${PICKED} workspace.` : "Enter your QShield password.";
   $("setupMode").textContent = CHOSEN_MODE === "company" ? "COMPANY WORKSPACE" : "INDIVIDUAL WORKSPACE";
   if (modal) setTimeout(() => (which === "setup" ? $("newpw") : $("pw")).focus(), 50);
   startScan();
@@ -1634,16 +1642,18 @@ $("setupForm").onsubmit = async (e) => { e.preventDefault(); $("setupErr").textC
   if ($("newpw").value !== $("newpw2").value) return $("setupErr").textContent = "Passwords do not match.";
   try { await api("/api/setup", { password: $("newpw").value, mode: CHOSEN_MODE }); await enterConsole(); } catch (err) { $("setupErr").textContent = err.message; } };
 $("loginForm").onsubmit = async (e) => { e.preventDefault(); $("loginErr").textContent = "";
-  try { await api("/api/login", { password: $("pw").value }); $("pw").value = ""; await enterConsole(); }
+  try { await api("/api/login", { password: $("pw").value }); $("pw").value = "";
+    if (PICKED && !INFO.demo) { const now = (await api("/api/info")).mode; if (now !== PICKED) await api("/api/mode", { mode: PICKED }); }
+    PICKED = null; await enterConsole(); }
   catch (err) { $("loginErr").textContent = err.message === "wrong password" ? "Incorrect password." : err.message; } };
 document.querySelectorAll(".choice").forEach(c => c.onclick = async () => {
   CHOSEN_MODE = c.dataset.mode; $("chooseErr").textContent = "";
-  if (!INFO.demo) return showAuth("setup");
+  if (!INFO.demo) { PICKED = INFO.initialized ? CHOSEN_MODE : null; return showAuth(INFO.initialized ? "login" : "setup"); }
   c.disabled = true;
   try { await api("/api/demo", { mode: CHOSEN_MODE }); await enterConsole(); }
   catch (err) { $("chooseErr").textContent = err.message; } finally { c.disabled = false; } });
-$("ownerBtn").onclick = () => showAuth("login");
-$("modalClose").onclick = () => showAuth("choose");
+$("ownerBtn").onclick = () => { PICKED = null; showAuth("login"); };
+$("modalClose").onclick = () => { PICKED = null; showAuth("choose"); };
 $("logoutLink").onclick = async (e) => { e.preventDefault(); await api("/api/logout", {}); INFO = await api("/api/info"); showAuth(signedOutView()); };
 $("avatar").onclick = (e) => { e.stopPropagation(); const m = $("menu"); m.style.display = m.style.display === "block" ? "none" : "block"; };
 document.addEventListener("click", () => $("menu").style.display = "none");
