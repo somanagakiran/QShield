@@ -26,6 +26,28 @@ stopped, without the secrets themselves ever leaving the employee's PC.
 Cost: **₹0.** Pure Python standard library plus one package (`cryptography`). Companies host the
 dashboard themselves.
 
+## Prompt Shield: check a prompt before you send it
+
+Paste the prompt you're about to give ChatGPT, Claude, Gemini or Copilot. QShield:
+1. **Seals secrets and personal data** (keys, passwords, emails, phone, card, Aadhaar, PAN numbers,
+   internal hosts and IPs) in your vault, replacing them with placeholders.
+2. **Cuts out attack text** hidden in pasted content: prompt injection, jailbreaks, data-exfiltration
+   instructions, `curl | sh` one-liners, invisible Unicode characters.
+3. **Adds security requirements** matched to what you're building (login, database, web API, file
+   upload, payments, AI features, scripts, crypto), so the AI writes safe code from the start.
+4. **Restores your real values** in the AI's answer, from your own vault only.
+
+## Individual or Company, and private by design
+
+The opening page asks who you are:
+- **Individual:** Prompt Shield first, your own history and vault. No team pages.
+- **Company:** adds the team dashboard, per-employee activity and device enrollment. Admins see
+  secret *types and counts*, never values.
+
+On the public demo (`python guard.py demo`), every visitor gets a **brand-new private workspace**
+(own database, own vault, own BB84 key). Visitors never see each other's data, and a workspace is
+deleted when the visitor signs out or after 2 hours.
+
 ## Quick start: everything in one place
 
 Double-click **`QShield.bat`** (or run `python guard.py app`). The QShield console opens in your

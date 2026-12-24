@@ -35,6 +35,9 @@ STATIC = Path(__file__).parent / "static"
 PROJECT = Path(__file__).resolve().parent.parent
 EXTENSION_DIR = PROJECT / "extension"
 SESSION_TTL = 8 * 3600
+DEMO_TTL = 2 * 3600        # a visitor's private demo workspace is deleted after 2 hours
+DEMO_MAX = 300             # most private demo workspaces kept at once (oldest deleted first)
+MODES = ("individual", "company")
 MAX_BODY = 2_000_000
 ALLOWED_KINDS_MAX_LEN = 40
 
@@ -164,6 +167,10 @@ class Store:
             r["dry_run"] = bool(r["dry_run"])
         return rows
 
+    def set(self, key: str, value: str) -> None:
+        with self._lock, self.connect() as c:
+            c.execute("INSERT OR REPLACE INTO config VALUES (?, ?)", (key, value))
+
     def get(self, key: str) -> str | None:
         with self.connect() as c:
             row = c.execute("SELECT v FROM config WHERE k=?", (key,)).fetchone()
@@ -254,13 +261,51 @@ class Store:
             }
 
 
+class VisitorWorkspace:
+    """A public-demo visitor's own private workspace: its own database, vault and quantum key.
+
+    Nothing is shared between visitors. It lives in a temporary folder that is deleted when the
+    visitor signs out or the session expires.
+    """
+
+    def __init__(self, mode: str):
+        import tempfile
+        from .vault import Vault
+        self.mode = mode if mode in MODES else "individual"
+        self.root = Path(tempfile.mkdtemp(prefix="qshield-visitor-"))
+        self.store = Store(self.root / "server")
+        self.store.init(secrets.token_urlsafe(18))       # nobody can sign in to it directly
+        if self.mode == "company":
+            seed_sample_data(self.store)
+        token = self.store.enroll(self.store.get("enroll_code") or "", "You (this browser)", "demo-browser")
+        self.device_id = self.store.device_for(token)
+        self.vault = Vault(self.root / "vault")
+        self.lock = threading.Lock()
+
+    def ready_vault(self):
+        with self.lock:
+            if not self.vault.exists():
+                self.vault.init()               # a fresh BB84 key for this visitor only
+        return self.vault
+
+    def record(self, kinds: list[str], source: str) -> None:
+        if kinds:
+            from collections import Counter
+            ts = _now_iso()
+            self.store.add_events(self.device_id, [{"ts": ts, "kind": k, "source": source, "count": n}
+                                                   for k, n in Counter(kinds).items()])
+
+    def destroy(self) -> None:
+        import shutil
+        shutil.rmtree(self.root, ignore_errors=True)
+
+
 class App:
     def __init__(self, store: Store, local: bool = False, demo: bool = False):
         self.store = store
         self.local = local or demo  # app mode: this PC's agent/vault/quantum pages enabled
         self.demo = demo            # public demo: visitor sign-in, PC-only features off
-        self.demo_sessions: set[str] = set()
-        self.owned: dict[str, set[str]] = {}      # demo session -> placeholder IDs it created
+        self.workspaces: dict[str, VisitorWorkspace] = {}   # demo session -> its private workspace
         self.sessions: dict[str, float] = {}
         self.hw_unlocked: dict[str, float] = {}   # session -> expiry of hardware unlock
         self.login_failures: dict[str, list[float]] = {}
@@ -271,23 +316,34 @@ class App:
             exp = self.hw_unlocked.get(sid or "")
             return bool(exp and exp > time.time())
 
-    def new_session(self, demo: bool = False) -> str:
+    def new_session(self, workspace: "VisitorWorkspace | None" = None) -> str:
         sid = secrets.token_urlsafe(32)
-        now = time.time()
         with self.lock:
-            if len(self.sessions) > 2000:     # public demo: drop expired sessions
-                for k in [k for k, exp in self.sessions.items() if exp <= now]:
-                    self.sessions.pop(k, None)
-                    self.demo_sessions.discard(k)
-                    self.owned.pop(k, None)
-            self.sessions[sid] = now + SESSION_TTL
-            if demo:
-                self.demo_sessions.add(sid)
+            self.sessions[sid] = time.time() + (DEMO_TTL if workspace else SESSION_TTL)
+            if workspace:
+                self.workspaces[sid] = workspace
         return sid
 
-    def is_demo_session(self, sid: str | None) -> bool:
+    def workspace(self, sid: str | None) -> "VisitorWorkspace | None":
         with self.lock:
-            return bool(sid) and sid in self.demo_sessions
+            return self.workspaces.get(sid or "")
+
+    def end_session(self, sid: str | None) -> None:
+        with self.lock:
+            self.sessions.pop(sid or "", None)
+            ws = self.workspaces.pop(sid or "", None)
+        if ws:
+            ws.destroy()
+
+    def sweep(self) -> None:
+        """Delete expired sessions and their workspaces; keep at most DEMO_MAX workspaces."""
+        now = time.time()
+        with self.lock:
+            dead = [k for k, exp in self.sessions.items() if exp <= now]
+            live_ws = sorted((k for k in self.workspaces if k not in dead), key=lambda k: self.sessions.get(k, 0))
+            dead += live_ws[:max(0, len(live_ws) - DEMO_MAX)]
+        for k in dead:
+            self.end_session(k)
 
     def valid_session(self, sid: str | None) -> bool:
         if not sid:
@@ -296,8 +352,8 @@ class App:
             exp = self.sessions.get(sid)
             if exp and exp > time.time():
                 return True
-            self.sessions.pop(sid, None)
-            return False
+        self.end_session(sid)
+        return False
 
     def rate_limited(self, ip: str) -> bool:
         now = time.time()
@@ -451,25 +507,75 @@ def quantum_action(path: str, data: dict) -> tuple[int, dict]:
     return 404, {"error": "not found"}
 
 
-def local_action(path: str, data: dict) -> tuple[int, dict]:
-    """Routes under /api/local/ (app mode only, admin login required)."""
-    from . import agent, hooks
-    from .detector import find_secrets
-    from .vault import Vault
+REDACTION_ROUTES = ("scan", "protect", "restore", "vault", "prompt/analyze", "prompt/secure")
+MAX_PROMPT = 50_000
 
+
+def redaction_action(path: str, data: dict, get_vault, record, lock) -> tuple[int, dict]:
+    """Prompt Shield, redaction and vault routes, for ONE workspace (this PC, or one demo visitor).
+
+    get_vault() returns that workspace's vault (created on first use); record(kinds, source)
+    logs block events to that workspace only; lock serialises vault writes.
+    """
+    from . import promptguard
+    from .detector import find_secrets
+
+    text = str(data.get("text", ""))
+    if len(text) > MAX_PROMPT:
+        return 400, {"error": f"Text is too long (limit {MAX_PROMPT:,} characters)."}
     if path == "scan":
-        fs = find_secrets(str(data.get("text", "")))
+        fs = find_secrets(text)
         return 200, {"count": len(fs), "findings": [
             {"kind": f.kind, "line": f.line, "masked": f.masked()} for f in fs]}
-    if path == "protect":
-        return 200, agent.protect_text(str(data.get("text", "")), "console")
-    if path == "restore":
-        return 200, agent.restore_text(str(data.get("text", "")))
+    if path == "prompt/analyze":
+        r = promptguard.analyze(text, include_personal=bool(data.get("personal", True)))
+        r.pop("items")
+        return 200, r
     if path == "vault":
-        v = Vault()
+        v = get_vault()
         entries = v.list_entries() if v.exists() else {}
         return 200, {"key": v.key_info(), "path": str(v.home), "entries": [
             {"id": k, "type": e["type"], "created": e["created"]} for k, e in entries.items()]}
+    vault = get_vault()
+    if path == "prompt/secure":
+        with lock:
+            r = promptguard.secure(text, vault, personal=bool(data.get("personal", True)),
+                                   requirements=bool(data.get("requirements", True)),
+                                   attacks=bool(data.get("attacks", True)))
+        kinds = [f["kind"] for f in r["findings"] if f["category"] in ("secret", "personal", "attack")]
+        record(kinds, "prompt_shield")
+        return 200, r
+    if path == "protect":
+        with lock:
+            clean, findings = vault.protect(text)
+        kinds = [f.kind for f in findings]
+        record(kinds, "console")
+        return 200, {"text": clean, "count": len(findings), "kinds": sorted(set(kinds))}
+    if path == "restore":
+        with lock:
+            restored, n, unknown = vault.restore(text)
+        return 200, {"text": restored, "count": n, "unknown": unknown}
+    return 404, {"error": "not found"}
+
+
+def local_action(path: str, data: dict) -> tuple[int, dict]:
+    """Routes under /api/local/ (app mode only, admin login required)."""
+    from . import agent, hooks
+    from .vault import Vault
+
+    if path in REDACTION_ROUTES:
+        def this_pc_vault():
+            v = Vault()
+            with agent._vault_lock:
+                if not v.exists():
+                    v.init()
+            return v
+
+        def record(kinds, source):
+            agent.queue_events(kinds, source)
+            if kinds:
+                agent.kick_flush()
+        return redaction_action(path, data, this_pc_vault, record, agent._vault_lock)
 
     if path.startswith("quantum/"):
         return quantum_action(path[len("quantum/"):], data)
@@ -549,49 +655,26 @@ def make_handler(app: App):
                     return fwd
             return self.client_address[0]
 
-        def _demo_visitor(self) -> bool:
-            return app.is_demo_session(self._session())
+        def _ws(self) -> "VisitorWorkspace | None":
+            """The signed-in demo visitor's private workspace (None for the owner / desktop app)."""
+            return app.workspace(self._session())
+
+        def _mode(self) -> str:
+            ws = self._ws()
+            if ws:
+                return ws.mode
+            return app.store.get("mode") or ("company" if not app.local else "individual")
 
         def _bearer(self) -> int | None:
             h = self.headers.get("Authorization", "")
             return app.store.device_for(h[7:]) if h.startswith("Bearer ") else None
 
-        def _login_cookie(self, demo: bool = False) -> dict:
-            sid = app.new_session(demo)
+        def _login_cookie(self, workspace: "VisitorWorkspace | None" = None) -> dict:
+            sid = app.new_session(workspace)
             secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+            ttl = DEMO_TTL if workspace else SESSION_TTL
             return {"Set-Cookie": f"qs_session={sid}; HttpOnly; SameSite=Strict; Path=/; "
-                                  f"Max-Age={SESSION_TTL}{secure}"}
-
-        def _demo_redact(self, action: str, data: dict):
-            """Public demo: each visitor can only restore the placeholders they created."""
-            from . import agent
-            from .detector import PLACEHOLDER_RE
-            from .vault import Vault
-            sid = self._session() or ""
-            text = str(data.get("text", ""))[:20000]
-            if action == "protect":
-                res = agent.protect_text(text, "console")
-                with app.lock:
-                    app.owned.setdefault(sid, set()).update(m.group(2) for m in PLACEHOLDER_RE.finditer(res["text"]))
-                return self._json(200, res)
-            with app.lock:
-                owned = set(app.owned.get(sid, ()))
-            vault, restored, unknown = Vault(), 0, []
-
-            def sub(m):
-                nonlocal restored
-                if m.group(2) in owned:
-                    try:
-                        with agent._vault_lock:
-                            value = vault.reveal(m.group(2))
-                        restored += 1
-                        return value
-                    except KeyError:
-                        pass
-                unknown.append(m.group(2))
-                return m.group(0)
-            out = PLACEHOLDER_RE.sub(sub, text)
-            return self._json(200, {"text": out, "count": restored, "unknown": unknown})
+                                  f"Max-Age={ttl}{secure}"}
 
         # ---------- routes ----------
         def do_GET(self):
@@ -607,7 +690,7 @@ def make_handler(app: App):
             if path == "/api/info":
                 return self._json(200, {"initialized": app.store.initialized(), "local": app.local,
                                         "logged_in": self._admin(), "demo": app.demo,
-                                        "visitor": self._demo_visitor()})
+                                        "visitor": self._ws() is not None, "mode": self._mode()})
             if not self._admin():
                 return self._json(401, {"error": "login required"})
             if path == "/api/stats":
@@ -618,16 +701,25 @@ def make_handler(app: App):
                             days = max(1, min(int(part[5:]), 365))
                         except ValueError:
                             pass
-                stats = app.store.stats(days)
-                if self._demo_visitor():
-                    stats["enroll_code"] = "HIDDEN-IN-DEMO"   # visitors must not enroll devices
+                ws = self._ws()
+                stats = (ws.store if ws else app.store).stats(days)
+                if ws:
+                    stats["enroll_code"] = "DEMO-ONLY"   # a visitor workspace accepts no devices
                 return self._json(200, stats)
             if app.local and path == "/api/local/status":
                 st = local_status()
                 if app.demo:   # don't show the host's folders to visitors
+                    ws = self._ws()
                     st.update(demo=True, project="(hosted demo)")
-                    st["vault"]["path"] = st["claude_hook"]["settings"] = "(hosted demo)"
-                    st["extension"]["path"] = "(download it with the button below)"
+                    st["claude_hook"]["settings"] = "(hosted demo)"
+                    st["extension"]["path"] = "(download it with the button above)"
+                    if ws:
+                        v = ws.vault
+                        st["vault"] = {"path": "(your private demo workspace)", "exists": v.exists(),
+                                       "secrets": len(v.list_entries()) if v.exists() else 0, "key": v.key_info()}
+                        st["agent"]["employee"] = "You (this browser)"
+                    else:
+                        st["vault"]["path"] = "(hosted demo)"
                 return self._json(200, st)
             if app.local and path == "/api/local/extension.zip":
                 return self._send(200, _extension_zip(), "application/zip", {
@@ -737,18 +829,32 @@ def make_handler(app: App):
                 # First run of the app: choose the admin password in the browser.
                 if not app.local or app.demo or app.store.initialized():
                     return self._json(403, {"error": "already set up"})
+                mode = str(data.get("mode", "individual"))
+                if mode not in MODES:
+                    return self._json(400, {"error": "mode must be individual or company"})
                 try:
                     app.store.init(str(data.get("password", "")))
                 except ValueError as e:
                     return self._json(400, {"error": str(e)})
+                app.store.set("mode", mode)
                 if app.on_setup:
                     app.on_setup()
                 return self._json(200, {"ok": True}, self._login_cookie())
 
             if path == "/api/demo":
+                # Every visitor gets a brand-new private workspace. Nothing is shared.
                 if not app.demo:
                     return self._json(404, {"error": "not found"})
-                return self._json(200, {"ok": True}, self._login_cookie(demo=True))
+                ip = self._ip()
+                if app.rate_limited("demo:" + ip):
+                    return self._json(429, {"error": "too many new workspaces, wait 15 minutes"})
+                app.record_failure("demo:" + ip)          # counts workspaces opened per visitor
+                app.sweep()
+                old = self._session()
+                if old:
+                    app.end_session(old)
+                ws = VisitorWorkspace(str(data.get("mode", "individual")))
+                return self._json(200, {"ok": True, "mode": ws.mode}, self._login_cookie(ws))
 
             if path == "/api/login":
                 ip = self._ip()
@@ -760,26 +866,38 @@ def make_handler(app: App):
                 return self._json(200, {"ok": True}, self._login_cookie())
 
             if path == "/api/logout":
-                with app.lock:
-                    sid = self._session()
-                    app.sessions.pop(sid, None)
-                    app.demo_sessions.discard(sid)
-                    app.owned.pop(sid, None)
+                app.end_session(self._session())      # a visitor's workspace is deleted here
                 return self._json(200, {"ok": True}, {
                     "Set-Cookie": "qs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"})
 
             if not self._admin():
                 return self._json(401, {"error": "login required"})
 
-            demo_blocked = ("/api/rotate-code", "/api/remove-device", "/api/password")
-            if self._demo_visitor() and path in demo_blocked:
+            ws = self._ws()
+            if ws and path in ("/api/rotate-code", "/api/password", "/api/mode"):
                 return self._json(403, {"error": "Not available in the public demo."})
             if app.demo and path.startswith(("/api/local/integrations/", "/api/local/open-folder")):
                 return self._json(403, {"error": "This works in the desktop app only. In the public demo "
                                                  "it is switched off, because it would change the server."})
-            if app.demo and path in ("/api/local/protect", "/api/local/restore"):
-                return self._demo_redact(path.rsplit("/", 1)[1], data)
+            if ws and path.startswith("/api/local/") and path[len("/api/local/"):] in REDACTION_ROUTES:
+                try:
+                    code, res = redaction_action(path[len("/api/local/"):], data, ws.ready_vault, ws.record, ws.lock)
+                except (ValueError, TypeError) as e:
+                    code, res = 400, {"error": str(e)}
+                return self._json(code, res)
+            if ws and path == "/api/remove-device":
+                try:
+                    ws.store.remove_device(int(data.get("id")))
+                except (TypeError, ValueError):
+                    return self._json(400, {"error": "device id required"})
+                return self._json(200, {"ok": True})
 
+            if path == "/api/mode":
+                mode = str(data.get("mode", ""))
+                if mode not in MODES:
+                    return self._json(400, {"error": "mode must be individual or company"})
+                app.store.set("mode", mode)
+                return self._json(200, {"mode": mode})
             if path == "/api/rotate-code":
                 return self._json(200, {"enroll_code": app.store.rotate_code()})
             if path == "/api/remove-device":
@@ -909,53 +1027,37 @@ def seed_sample_data(store: Store, days: int = 14) -> None:
         store.add_events(store.device_for(token), events)
 
 
-def _demo_reset_loop(interval: int = 3600) -> None:
-    """Every hour, wipe what visitors stored in the demo vault."""
-    from . import agent
-    from .vault import Vault
+def _sweep_loop(app: App, interval: int = 300) -> None:
+    """Every 5 minutes, delete expired visitor workspaces."""
     while True:
         time.sleep(interval)
-        v = Vault()
-        with agent._vault_lock:
-            if v.exists():
-                v._save({"version": 1, "entries": {}})
+        app.sweep()
 
 
 def run_demo(host: str = "0.0.0.0", port: int | None = None) -> None:
-    """Public demo website. Visitors click "Try the live demo"; nothing on the host can be changed.
+    """Public demo website.
+
+    Each visitor chooses Individual or Company and gets a brand-new PRIVATE workspace (own database,
+    own vault, own quantum key). Visitors never see each other's data, and a workspace is deleted
+    when the visitor signs out or after 2 hours.
 
     Environment (set these in your hosting dashboard, never in the code):
       PORT                    port to listen on (hosts set this automatically)
-      QSHIELD_ADMIN_PASSWORD  your own admin sign-in (optional; random if unset)
+      QSHIELD_ADMIN_PASSWORD  your own owner sign-in (optional; random if unset)
       QSHIELD_HW_PASSWORD     unlocks the real-hardware area (optional; locked if unset)
     """
-    import platform
-
-    from . import agent
-    from .vault import Vault
-
     port = port or int(os.environ.get("PORT", "8800"))
     store = Store(default_server_home())
     if not store.initialized():
         store.init(os.environ.get("QSHIELD_ADMIN_PASSWORD") or secrets.token_urlsafe(24))
+        store.set("mode", "company")
         seed_sample_data(store)
     hw = os.environ.get("QSHIELD_HW_PASSWORD")
     if hw and not store.check_hw(hw):
         store.set_hw_password(hw)
 
-    v = Vault()
-    if not v.exists():
-        print("Creating the demo vault with BB84 quantum key exchange...")
-        v.init()
-    cfg = agent.load_config()
-    local_url = f"http://127.0.0.1:{port}"
-    if not (cfg.get("device_token") and store.device_for(cfg["device_token"]) is not None):
-        token = store.enroll(store.get("enroll_code") or "", "Live demo visitors", platform.node() or "demo")
-        cfg.update({"server": local_url, "device_token": token, "employee": "Live demo visitors"})
-        agent.save_config(cfg)
-
     app = App(store, demo=True)
-    threading.Thread(target=_demo_reset_loop, daemon=True).start()
+    threading.Thread(target=_sweep_loop, args=(app,), daemon=True).start()
     httpd = ThreadingHTTPServer((host, port), make_handler(app))
     print(f"QShield public demo on http://{host}:{port}/", flush=True)
     httpd.serve_forever()
