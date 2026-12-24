@@ -415,6 +415,8 @@ class App:
         self.sessions: dict[str, float] = {}
         self.hw_unlocked: dict[str, float] = {}   # session -> expiry of hardware unlock
         self.login_failures: dict[str, list[float]] = {}
+        self.reset_code: dict | None = None
+        self.auto_open = False      # desktop app: open the reset-code file in Notepad for the user
         self.lock = threading.Lock()
 
     def hw_ok(self, sid: str | None) -> bool:
@@ -440,6 +442,39 @@ class App:
             ws = self.workspaces.pop(sid or "", None)
         if ws:
             ws.destroy()
+
+    # ---- forgotten password without a recovery key: a short one-time reset code ----
+    # The code is delivered somewhere only the real owner can reach: a file on the computer that
+    # runs QShield, or the owner's recovery email. It works once, for 15 minutes, 5 tries at most.
+    RESET_TTL = 900
+    RESET_TRIES = 5
+
+    def start_reset(self, via: str) -> str:
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        raw = "".join(secrets.choice(alphabet) for _ in range(8))
+        with self.lock:
+            self.reset_code = {"hash": hashlib.sha256(raw.encode()).hexdigest(), "via": via,
+                               "exp": time.time() + self.RESET_TTL, "tries": 0}
+        return raw[:4] + "-" + raw[4:]
+
+    def check_reset(self, code: str) -> bool:
+        """True once for the right code; wrong guesses use up tries, then the code is cancelled."""
+        got = hashlib.sha256(re.sub(r"[^A-Z0-9]", "", code.upper()).encode()).hexdigest()
+        with self.lock:
+            rc = self.reset_code
+            if not rc or rc["exp"] < time.time():
+                self.reset_code = None
+                return False
+            if hmac.compare_digest(got, rc["hash"]):
+                self.reset_code = None
+                return True
+            rc["tries"] += 1
+            if rc["tries"] >= self.RESET_TRIES:
+                self.reset_code = None
+            return False
+
+    def reset_file(self) -> Path:
+        return self.store.home / "QShield-reset-code.txt"
 
     def end_owner_sessions(self) -> None:
         """After a password reset: sign the owner out everywhere (visitors are not affected)."""
@@ -715,6 +750,21 @@ def local_action(path: str, data: dict) -> tuple[int, dict]:
     return 404, {"error": "not found"}
 
 
+def _mask_email(e: str) -> str:
+    """k••••@gmail.com: enough for the owner to recognise, not enough to harvest."""
+    name, _, domain = e.partition("@")
+    return (name[:1] + "••••@" + domain) if domain else ""
+
+
+def _reset_email_hint(app: App) -> str:
+    """Masked recovery email if reset-by-email can work here, else ''."""
+    if app.demo:
+        return ""
+    from . import mailer
+    e = app.store.get("admin_email") if app.store.initialized() else None
+    return _mask_email(e) if e and mailer.smtp_configured() else ""
+
+
 def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
         server_version = "QShield"
@@ -823,7 +873,10 @@ def make_handler(app: App):
                 return self._json(200, {"initialized": app.store.initialized(), "local": app.local,
                                         "logged_in": self._admin(), "demo": app.demo,
                                         "visitor": self._ws() is not None, "mode": self._mode(),
-                                        "recovery": app.store.has_recovery() if not app.demo else False})
+                                        "recovery": app.store.has_recovery() if not app.demo else False,
+                                        "reset_email": _reset_email_hint(app),
+                                        "recovery_email": (app.store.get("admin_email") or "")
+                                        if self._admin() and not self._ws() else ""})
             if not self._admin():
                 return self._json(401, {"error": "login required"})
             if path == "/api/stats":
@@ -1035,7 +1088,7 @@ def make_handler(app: App):
                     return self._json(429, {"error": "too many attempts, wait 15 minutes"})
                 if not app.store.has_recovery():
                     return self._json(409, {"error": "No recovery key was created for this installation. "
-                                                     "Reset from the command line instead."})
+                                                     "Choose \"Get a code on this computer\" instead."})
                 try:
                     key = app.store.reset_with_recovery(str(data.get("recovery_key", "")),
                                                         str(data.get("password", "")))
@@ -1045,6 +1098,62 @@ def make_handler(app: App):
                     app.record_failure("rec:" + ip)
                     return self._json(403, {"error": "That recovery key is not correct."})
                 app.end_owner_sessions()
+                return self._json(200, {"ok": True, "recovery_key": key}, self._login_cookie())
+
+            if path == "/api/reset/start":
+                # No recovery key? Send a one-time code where only the real owner can find it.
+                if app.demo or not app.store.initialized():
+                    return self._json(403, {"error": "Password reset is not available here."})
+                ip = self._ip()
+                if app.rate_limited("rst:" + ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                app.record_failure("rst:" + ip)                # each new code counts towards the limit
+                via = str(data.get("via", "file"))
+                if via == "email":
+                    from . import mailer
+                    to = app.store.get("admin_email")
+                    if not (to and mailer.smtp_configured()):
+                        return self._json(409, {"error": "Email reset is not set up on this installation."})
+                    code = app.start_reset("email")
+                    mailer.send_async(to, "Your QShield password reset code",
+                                      f"Your QShield reset code is:\n\n    {code}\n\nType it on the QShield "
+                                      "sign-in screen within 15 minutes. It works once.\nIf you did not ask "
+                                      "for this, ignore this email: your password has not changed.\n")
+                    return self._json(200, {"ok": True, "via": "email", "sent_to": _mask_email(to)})
+                if via != "file":
+                    return self._json(400, {"error": "via must be file or email"})
+                code = app.start_reset("file")
+                f = app.reset_file()
+                f.write_text("QShield password reset code\n\n    " + code + "\n\nType this code on the QShield "
+                             "sign-in screen within 15 minutes. It works once.\nIf you did not ask for it, "
+                             "delete this file: your password has not changed.\n", encoding="utf-8")
+                opened = False
+                if app.auto_open and sys.platform == "win32" and self.client_address[0] in ("127.0.0.1", "::1"):
+                    try:
+                        os.startfile(f)   # noqa: S606 - opens the code in Notepad on this PC
+                        opened = True
+                    except OSError:
+                        pass
+                return self._json(200, {"ok": True, "via": "file", "path": str(f), "opened": opened})
+
+            if path == "/api/reset/finish":
+                ip = self._ip()
+                if app.demo:
+                    return self._json(403, {"error": "Password reset is not available here."})
+                if app.rate_limited("rst:" + ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                new = str(data.get("password", ""))
+                try:
+                    check_password_strength(new)
+                except ValueError as e:
+                    return self._json(400, {"error": str(e)})
+                if not app.check_reset(str(data.get("code", ""))):
+                    app.record_failure("rst:" + ip)
+                    return self._json(403, {"error": "That code is not correct or has expired. Ask for a new one."})
+                app.store.force_password(new)
+                app.reset_file().unlink(missing_ok=True)
+                app.end_owner_sessions()
+                key = app.store.new_recovery_key()          # from now on, a recovery key exists
                 return self._json(200, {"ok": True, "recovery_key": key}, self._login_cookie())
 
             if path == "/api/demo":
@@ -1080,7 +1189,8 @@ def make_handler(app: App):
                 return self._json(401, {"error": "login required"})
 
             ws = self._ws()
-            if ws and path in ("/api/rotate-code", "/api/password", "/api/mode", "/api/recovery-key"):
+            if ws and path in ("/api/rotate-code", "/api/password", "/api/mode", "/api/recovery-key",
+                               "/api/recovery-email"):
                 return self._json(403, {"error": "Not available in the public demo."})
             if app.demo and path.startswith(("/api/local/integrations/", "/api/local/open-folder")):
                 return self._json(403, {"error": "This works in the desktop app only. In the public demo "
@@ -1126,6 +1236,22 @@ def make_handler(app: App):
                     app.record_failure(ip)
                     return self._json(403, {"error": "current password is wrong"})
                 return self._json(200, {"recovery_key": app.store.new_recovery_key()})
+            if path == "/api/recovery-email":
+                ip = self._ip()
+                if app.rate_limited(ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                if not app.store.check_admin(str(data.get("password", ""))):
+                    app.record_failure(ip)
+                    return self._json(403, {"error": "current password is wrong"})
+                email = str(data.get("email", "")).strip()
+                if email and not re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}", email):
+                    return self._json(400, {"error": "That does not look like an email address."})
+                if email:
+                    app.store.set("admin_email", email)
+                else:
+                    with app.store.connect() as c:
+                        c.execute("DELETE FROM config WHERE k='admin_email'")
+                return self._json(200, {"recovery_email": email})
             if app.local and path.startswith("/api/local/hardware/"):
                 return self._hardware(path[len("/api/local/hardware/"):], data)
             if app.local and path.startswith("/api/local/"):
@@ -1180,6 +1306,7 @@ def run_app(port: int = 8800, open_browser: bool = True) -> None:
         agent.save_config(cfg)
 
     app.on_setup = connect_local_agent
+    app.auto_open = True        # "Forgot password?" opens the reset code in Notepad on this PC
 
     v = Vault()
     if not v.exists():

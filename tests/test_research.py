@@ -186,6 +186,58 @@ class TestPasswordRecovery(unittest.TestCase):
         self.assertFalse(self.store.check_recovery(r2["recovery_key"]))
         self.assertTrue(self.store.check_recovery(r3["recovery_key"]))
 
+    def test_reset_code_in_a_file_needs_no_terminal(self):
+        self.store.init("original pass 1")                 # an old install: no recovery key at all
+        self.assertFalse(self.store.has_recovery())
+        # email reset is refused until email sending and a recovery email are both set up
+        self.assertEqual(self.post("/api/reset/start", {"via": "email"})[0], 409)
+        code, r, _ = self.post("/api/reset/start", {"via": "file"})
+        self.assertEqual((code, r["via"], r["opened"]), (200, "file", False))   # tests never open Notepad
+        f = Path(r["path"])
+        reset = re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}", f.read_text(encoding="utf-8")).group(0)
+        self.assertEqual(self.post("/api/reset/finish", {"code": reset, "password": "abc"})[0], 400)  # weak
+        self.assertEqual(self.post("/api/reset/finish", {"code": "AAAA-AAAA", "password": "new strong pass 4"})[0], 403)
+        code, r2, h = self.post("/api/reset/finish", {"code": reset.lower().replace("-", " "),
+                                                      "password": "new strong pass 4"})
+        self.assertEqual(code, 200)
+        self.assertIn("qs_session=", h["Set-Cookie"])                     # signed straight in
+        self.assertTrue(self.store.check_admin("new strong pass 4"))
+        self.assertTrue(self.store.check_recovery(r2["recovery_key"]))   # and now has a recovery key
+        self.assertFalse(f.exists())                                      # the code file is cleaned up
+        self.assertEqual(self.post("/api/reset/finish", {"code": reset, "password": "again pass 55"})[0], 403)  # once only
+        # five wrong guesses cancel a code, even if the right one comes next
+        self.post("/api/reset/start", {"via": "file"})
+        good = re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}", f.read_text(encoding="utf-8")).group(0)
+        for _ in range(5):
+            self.post("/api/reset/finish", {"code": "ZZZZ-ZZZZ", "password": "guess pass 666"})
+        self.assertIsNone(self.app.reset_code)                            # cancelled after 5 wrong tries
+        self.assertNotEqual(self.post("/api/reset/finish", {"code": good, "password": "guess pass 666"})[0], 200)
+        self.assertFalse(self.store.check_admin("guess pass 666"))
+        # and the limit of 10 reset attempts per 15 minutes is now reached
+        self.assertEqual(self.post("/api/reset/start", {"via": "file"})[0], 429)
+
+    def test_reset_refused_in_demo_and_email_setting(self):
+        from qshield.server import App, make_handler
+        demo = App(self.store, demo=True)
+        self.store.init("owner pass 77")
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(demo))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{httpd.server_port}/api/reset/start"
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                _post(url, {"via": "file"})
+            self.assertEqual(cm.exception.code, 403)
+            cm.exception.close()
+        finally:
+            httpd.shutdown(); httpd.server_close()
+        _, _, h = self.post("/api/login", {"password": "owner pass 77"})
+        cookie = h["Set-Cookie"].split(";")[0]
+        self.assertEqual(self.post("/api/recovery-email", {"email": "x@y.com", "password": "bad"}, cookie)[0], 403)
+        self.assertEqual(self.post("/api/recovery-email", {"email": "not-an-email", "password": "owner pass 77"}, cookie)[0], 400)
+        code, r, _ = self.post("/api/recovery-email", {"email": "admin@example.com", "password": "owner pass 77"}, cookie)
+        self.assertEqual((code, r["recovery_email"]), (200, "admin@example.com"))
+        self.assertEqual(self.store.get("admin_email"), "admin@example.com")
+
     def test_command_line_reset(self):
         import contextlib
         import guard
