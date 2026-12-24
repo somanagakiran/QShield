@@ -120,7 +120,10 @@ class Store:
     def connect(self):
         """Open, commit (or roll back on error), and always CLOSE the connection."""
         self.home.mkdir(parents=True, exist_ok=True)   # a fresh install has no data folder yet
+        fresh = not self.db_path.exists()
         conn = sqlite3.connect(self.db_path)
+        if fresh:
+            conn.executescript(self.SCHEMA)                # ...and no tables yet
         conn.row_factory = sqlite3.Row
         try:
             with conn:
