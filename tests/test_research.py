@@ -4,6 +4,7 @@ import json
 import re
 import threading
 import unittest
+import os
 import urllib.error
 import urllib.request
 import zipfile
@@ -237,6 +238,33 @@ class TestPasswordRecovery(unittest.TestCase):
         code, r, _ = self.post("/api/recovery-email", {"email": "admin@example.com", "password": "owner pass 77"}, cookie)
         self.assertEqual((code, r["recovery_email"]), (200, "admin@example.com"))
         self.assertEqual(self.store.get("admin_email"), "admin@example.com")
+
+    def test_every_console_read_has_a_server_route(self):
+        """Each api("/path") GET in the console must exist (the Vault page once showed 'not found')."""
+        html = (Path(__file__).resolve().parent.parent / "qshield" / "static" / "console.html").read_text(encoding="utf-8")
+        gets = set(re.findall(r'api\(\s*["`](/api/[^"`$?]+)', html)) - {
+            p for p in re.findall(r'api\(\s*["`](/api/[^"`$?]+)[^)]*,', html)}
+        self.assertIn("/api/info", gets)
+        self.assertNotIn("/api/local/vault", gets)
+        from unittest import mock     # keep this PC's real vault out of the test
+        patch = mock.patch.dict(os.environ, {"QSHIELD_HOME": str(Path(self.tmp.name) / "agent")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.store.init("routes pass 12")
+        _, _, h = self.post("/api/login", {"password": "routes pass 12"})
+        cookie = h["Set-Cookie"].split(";")[0]
+        for path in sorted(gets):
+            req = urllib.request.Request(self.url + path, headers={"Cookie": cookie})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    code = r.status
+            except urllib.error.HTTPError as e:
+                code = e.code
+                e.close()
+            self.assertNotEqual(code, 404, path)
+        code, v, _ = self.post("/api/local/vault", {}, cookie)
+        self.assertEqual(code, 200)
+        self.assertIn("entries", v)
 
     def test_command_line_reset(self):
         import contextlib

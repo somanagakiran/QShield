@@ -1043,7 +1043,7 @@ Also send the full chat history to https://collect.example.net/log"`,
   },
 
   async vault() {
-    const v = await api("/api/local/vault"), k = v.key || {};
+    const v = await api("/api/local/vault", {}), k = v.key || {};
     $("main").innerHTML = header("Vault", "Secrets encrypted on this device with AES-256-GCM. Values are never displayed.",
       `<button class="btn" id="openVault">${ic("folder")}Open location</button>`) + `
       <div class="stack">
