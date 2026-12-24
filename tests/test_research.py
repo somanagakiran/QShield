@@ -239,6 +239,24 @@ class TestPasswordRecovery(unittest.TestCase):
         self.assertEqual((code, r["recovery_email"]), (200, "admin@example.com"))
         self.assertEqual(self.store.get("admin_email"), "admin@example.com")
 
+    def test_fresh_install_with_no_data_folder(self):
+        """First launch on a new computer: the data folder doesn't exist yet, setup must still work."""
+        from qshield.server import App, Store, make_handler
+        home = Path(self.tmp.name) / "brand" / "new" / "server"
+        app = App(Store(home), local=True)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(app))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{httpd.server_port}"
+            with urllib.request.urlopen(url + "/api/info", timeout=10) as r:
+                info = json.loads(r.read())
+            self.assertEqual((info["initialized"], info["mode"]), (False, "individual"))
+            data, _ = _post(url + "/api/setup", {"password": "first launch pass 3", "mode": "individual"})
+            self.assertRegex(data["recovery_key"], r"^QSR-")
+            self.assertTrue(app.store.check_admin("first launch pass 3"))
+        finally:
+            httpd.shutdown(); httpd.server_close()
+
     def test_every_console_read_has_a_server_route(self):
         """Each api("/path") GET in the console must exist (the Vault page once showed 'not found')."""
         html = (Path(__file__).resolve().parent.parent / "qshield" / "static" / "console.html").read_text(encoding="utf-8")
