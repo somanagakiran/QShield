@@ -19,6 +19,7 @@ import hmac
 import io
 import json
 import os
+import re
 import secrets
 import sqlite3
 import sys
@@ -38,6 +39,10 @@ SESSION_TTL = 8 * 3600
 DEMO_TTL = 2 * 3600        # a visitor's private demo workspace is deleted after 2 hours
 DEMO_MAX = 300             # most private demo workspaces kept at once (oldest deleted first)
 MODES = ("individual", "company")
+PAPER_DIR = STATIC / "paper"
+PAPER_FILES = {"paper.html": ("paper.html", "text/html; charset=utf-8"),
+               "QShield-paper.pdf": ("QShield-paper.pdf", "application/pdf")}
+PAPER_FIG = re.compile(r"figs/[a-z0-9_]{1,60}\.(?:svg|png)")
 MAX_BODY = 2_000_000
 ALLOWED_KINDS_MAX_LEN = 40
 
@@ -79,6 +84,10 @@ class Store:
         id INTEGER PRIMARY KEY, ts TEXT NOT NULL, provider TEXT NOT NULL, backend TEXT NOT NULL,
         experiment TEXT NOT NULL, dry_run INTEGER NOT NULL, shots INTEGER, job_id TEXT,
         s_value REAL, counts TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS access_requests (
+        id INTEGER PRIMARY KEY, ts TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL,
+        org TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+        code_hash TEXT, decided TEXT, expires TEXT);
     """
 
     def __init__(self, home: Path):
@@ -166,6 +175,45 @@ class Store:
             r["counts"] = json.loads(r["counts"])
             r["dry_run"] = bool(r["dry_run"])
         return rows
+
+    # ---- real-hardware access requests (people ask the owner by email; owner approves) ----
+    def add_request(self, name: str, email: str, org: str, reason: str) -> int:
+        with self._lock, self.connect() as c:
+            c.executescript(self.SCHEMA)
+            cur = c.execute("INSERT INTO access_requests (ts, name, email, org, reason) VALUES (?,?,?,?,?)",
+                            (_now_iso(), name[:100], email[:200], org[:120], reason[:2000]))
+            return cur.lastrowid
+
+    def requests(self) -> list[dict]:
+        with self.connect() as c:
+            c.executescript(self.SCHEMA)
+            return [dict(r) | {"code_hash": None} for r in
+                    c.execute("SELECT * FROM access_requests ORDER BY id DESC LIMIT 200")]
+
+    def decide_request(self, req_id: int, approve: bool, days: int = 30) -> tuple[dict, str | None]:
+        """Approve (returns a one-time-shown access code) or deny a request."""
+        code = None
+        with self._lock, self.connect() as c:
+            row = c.execute("SELECT * FROM access_requests WHERE id=?", (req_id,)).fetchone()
+            if row is None:
+                raise KeyError(req_id)
+            if approve:
+                code = "-".join(secrets.token_hex(3).upper() for _ in range(3))
+                exp = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+                c.execute("UPDATE access_requests SET status='approved', code_hash=?, decided=?, expires=? WHERE id=?",
+                          (_token_hash(code + "|" + row["email"].lower()), _now_iso(), exp, req_id))
+            else:
+                c.execute("UPDATE access_requests SET status='denied', code_hash=NULL, decided=? WHERE id=?",
+                          (_now_iso(), req_id))
+        return dict(row), code
+
+    def check_access_code(self, email: str, code: str) -> bool:
+        h = _token_hash(code.strip().upper() + "|" + email.strip().lower())
+        now = _now_iso()
+        with self.connect() as c:
+            c.executescript(self.SCHEMA)
+            return c.execute("SELECT 1 FROM access_requests WHERE status='approved' AND code_hash=? AND expires>?",
+                             (h, now)).fetchone() is not None
 
     def set(self, key: str, value: str) -> None:
         with self._lock, self.connect() as c:
@@ -676,6 +724,23 @@ def make_handler(app: App):
             return {"Set-Cookie": f"qs_session={sid}; HttpOnly; SameSite=Strict; Path=/; "
                                   f"Max-Age={ttl}{secure}"}
 
+        def _paper(self, name: str):
+            """The public research paper: a fixed whitelist, so no path tricks reach the disk."""
+            item = PAPER_FILES.get(name)
+            if item is None and PAPER_FIG.fullmatch(name):
+                item = (name, "image/svg+xml" if name.endswith(".svg") else "image/png")
+            file = PAPER_DIR / item[0] if item else None
+            if file is None or not file.is_file():
+                return self._json(404, {"error": "not found"})
+            headers = {}
+            if name == "paper.html":
+                headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; "
+                                                      "img-src 'self'; frame-ancestors 'self'")
+            elif name.endswith(".pdf"):
+                headers["Content-Disposition"] = 'inline; filename="QShield-paper.pdf"'
+                headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+            return self._send(200, file.read_bytes(), item[1], headers)
+
         # ---------- routes ----------
         def do_GET(self):
             path, _, query = self.path.partition("?")
@@ -687,6 +752,8 @@ def make_handler(app: App):
                                                "script-src 'self' 'unsafe-inline'; frame-ancestors 'none'"})
             if path == "/api/health":
                 return self._json(200, {"ok": True, "service": "qshield-server"})
+            if path.startswith("/paper/"):
+                return self._paper(path[len("/paper/"):])
             if path == "/api/info":
                 return self._json(200, {"initialized": app.store.initialized(), "local": app.local,
                                         "logged_in": self._admin(), "demo": app.demo,
@@ -745,9 +812,59 @@ def make_handler(app: App):
             """Real-hardware area. Separate password; unlock lasts 30 minutes."""
             sid, ip = self._session(), self._ip()
             st = app.store
+            from . import mailer
+            owner = self._ws() is None          # the site owner (or the desktop app's user), not a visitor
             if action == "status":
                 return self._json(200, {"password_set": st.hw_password_set(), "unlocked": app.hw_ok(sid),
-                                        "demo": app.demo})
+                                        "demo": app.demo, "owner": owner, "owner_email": mailer.owner_email(),
+                                        "owner_name": mailer.OWNER_NAME, "email_enabled": mailer.smtp_configured()})
+            if action == "request":
+                # Anyone can ask the owner for access, with a reason. Saved, and emailed if SMTP is set up.
+                if app.rate_limited("req:" + ip):
+                    return self._json(429, {"error": "too many requests, try again later"})
+                name, email = str(data.get("name", "")).strip(), str(data.get("email", "")).strip()
+                org, reason = str(data.get("org", "")).strip(), str(data.get("reason", "")).strip()
+                import re as _re
+                if not name or not _re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,}", email):
+                    return self._json(400, {"error": "Please enter your name and a valid email address."})
+                if len(reason) < 30:
+                    return self._json(400, {"error": "Please explain your reason in at least 30 characters."})
+                app.record_failure("req:" + ip)     # counts requests per visitor
+                rid = st.add_request(name, email, org, reason)
+                emailed = mailer.send_async(
+                    mailer.owner_email(), f"QShield hardware access request #{rid} from {name[:60]}",
+                    f"Name: {name}\nEmail: {email}\nOrganisation: {org or '-'}\n\nReason:\n{reason}\n\n"
+                    "Approve or deny it in your QShield console: Real hardware > Access requests.",
+                    reply_to=email)
+                return self._json(200, {"ok": True, "id": rid, "emailed": emailed})
+            if action == "code-unlock":
+                if app.rate_limited("hw:" + ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                if not st.check_access_code(str(data.get("email", "")), str(data.get("code", ""))):
+                    app.record_failure("hw:" + ip)
+                    return self._json(403, {"error": "That email and access code don't match an approved request."})
+                with app.lock:
+                    app.hw_unlocked[sid] = time.time() + 1800
+                return self._json(200, {"unlocked": True})
+            if action in ("requests", "decide"):
+                if not owner:
+                    return self._json(403, {"error": "only the owner can review requests"})
+                if action == "requests":
+                    return self._json(200, {"requests": st.requests(), "email_enabled": mailer.smtp_configured()})
+                try:
+                    row, code = st.decide_request(int(data.get("id")), bool(data.get("approve")))
+                except (KeyError, TypeError, ValueError):
+                    return self._json(404, {"error": "request not found"})
+                emailed = False
+                if code:
+                    emailed = mailer.send_async(
+                        row["email"], "Your QShield real-hardware access is approved",
+                        f"Hello {row['name']},\n\nYour request for access to the QShield real-hardware area was "
+                        f"approved.\n\nAccess code: {code}\nUse it with this email address ({row['email']}) on the "
+                        "Real hardware page. It is valid for 30 days.\n\n"
+                        f"{mailer.OWNER_NAME}\n{mailer.owner_email()}")
+                return self._json(200, {"status": "approved" if code else "denied", "code": code,
+                                        "email": row["email"], "name": row["name"], "emailed": emailed})
             if action == "set-password":
                 if app.demo:   # on a public site the owner sets it with QSHIELD_HW_PASSWORD
                     return self._json(403, {"error": "the hardware area is locked on the public demo"})

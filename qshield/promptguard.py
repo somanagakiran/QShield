@@ -37,11 +37,13 @@ def _luhn_ok(digits: str) -> bool:
 PII_RULES: list[tuple[str, re.Pattern]] = [
     ("email", re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}\b")),
     # Number patterns must not start or end inside a longer number ("1234 5678 9012 3456").
-    ("card_number", re.compile(r"(?<![\d\-])(?<!\d[ \-])(?:\d[ \-]?){12,18}\d(?![ \-]?\d)")),
-    ("aadhaar", re.compile(r"(?<![\d\-])(?<!\d[ \-])[2-9]\d{3}[ \-]?\d{4}[ \-]?\d{4}(?![ \-]?\d)")),
+    # ...nor inside a word or hash ("a3f9834729104839c"). Cards must also start with a card
+    # network prefix (2-6 or 8: Mastercard, Amex/JCB, Visa, Mastercard, Discover/RuPay, RuPay).
+    ("card_number", re.compile(r"(?<![\w\-])(?<!\d[ \-])[2-68](?:[ \-]?\d){12,18}(?![ \-]?\d)(?!\w)")),
+    ("aadhaar", re.compile(r"(?<![\w\-])(?<!\d[ \-])[2-9]\d{3}[ \-]?\d{4}[ \-]?\d{4}(?![ \-]?\d)(?!\w)")),
     ("pan", re.compile(r"\b[A-Z]{3}[ABCFGHLJPT][A-Z]\d{4}[A-Z]\b")),
-    ("phone", re.compile(r"(?<![\w+])(?:\+91[ \-]?|0)?[6-9]\d{4}[ \-]?\d{5}(?!\d)"
-                         r"|(?<![\w+])\+\d{1,3}[ \-]?\(?\d{1,4}\)?(?:[ \-]?\d{2,4}){2,3}(?!\d)")),
+    ("phone", re.compile(r"(?<![\w+])(?:\+91[ \-]?|0)?[6-9]\d{4}[ \-]?\d{5}(?!\w)"
+                         r"|(?<![\w+])\+\d{1,3}[ \-]?\(?\d{1,4}\)?(?:[ \-]?\d{2,4}){2,3}(?!\w)")),
     ("private_ip", re.compile(r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}"
                               r"|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b")),
     ("internal_host", re.compile(r"\b[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.(?:internal|corp|intranet|lan)\b", re.I)),

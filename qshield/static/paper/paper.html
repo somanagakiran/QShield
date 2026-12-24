@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QShield: Sealing Secrets Before They Reach AI Assistants, with a Software Quantum Engine and the Q-SEAL Protocol</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 19mm 22mm 19mm;
+    @bottom-center { content: counter(page); font-family: "Cambria", "Georgia", serif; font-size: 9pt; color: #555; }
+    @top-right { content: "QShield · Preprint · December 2026"; font-family: "Cambria", "Georgia", serif; font-size: 8pt; color: #888; }
+  }
+  @page :first { @top-right { content: none; } }
+  :root { --ink: #191919; --ink2: #555; --rule: #d4d4d4; --accent: #1f4e8c; }
+  html { background: #eceae6; }
+  body {
+    font-family: "Cambria", "Georgia", "Times New Roman", serif;
+    font-size: 10.5pt; line-height: 1.48; color: var(--ink);
+    max-width: 176mm; margin: 24px auto; padding: 18mm 17mm; background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 30px rgba(0,0,0,.06);
+    text-align: justify; hyphens: auto; -webkit-hyphens: auto;
+  }
+  @media print {
+    html { background: #fff; }
+    body { margin: 0; padding: 0; max-width: none; box-shadow: none; }
+    a { color: inherit; text-decoration: none; }
+  }
+  h1.title { font-size: 19pt; line-height: 1.25; text-align: center; margin: 4mm 0 5mm; font-weight: 700; }
+  .authors { text-align: center; font-size: 11pt; margin-bottom: 1mm; letter-spacing: .02em; }
+  .affil { text-align: center; font-size: 9.6pt; color: var(--ink2); line-height: 1.45; }
+  .status { text-align: center; font-size: 8.8pt; color: var(--ink2); margin: 3mm 0 6mm; font-style: italic; }
+  .abstract { margin: 0 8mm 4mm; font-size: 9.9pt; }
+  .abstract h2 { font-size: 10.5pt; text-align: center; margin: 0 0 2mm; text-transform: uppercase; letter-spacing: .08em; }
+  .kw { margin: 0 8mm 6mm; font-size: 9.4pt; }
+  h2 { font-size: 13pt; margin: 7mm 0 2.5mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+  h4 { font-size: 10.6pt; margin: 3.5mm 0 1mm; font-style: italic; font-weight: 600; break-after: avoid; }
+  p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+  .newpage { break-before: page; }
+  figure { margin: 4mm 0 5mm; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; }
+  figure img.shot { border: 1px solid var(--rule); max-width: 92%; }
+  figcaption { font-size: 9.2pt; line-height: 1.4; text-align: justify; margin-top: 2mm; color: #333; }
+  figcaption b { color: var(--ink); }
+  table { border-collapse: collapse; margin: 3mm auto 2mm; font-size: 9.2pt; break-inside: avoid; }
+  th, td { padding: 1.2mm 2.6mm; text-align: left; vertical-align: top; }
+  thead th { border-top: 1.2px solid var(--ink); border-bottom: .8px solid var(--ink); }
+  tbody tr:last-child td { border-bottom: 1.2px solid var(--ink); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tcap { font-size: 9.2pt; text-align: center; margin: 4mm 0 0; break-after: avoid; }
+  .tcap b { font-weight: 700; }
+  .eq { text-align: center; margin: 3mm 0; font-style: italic; break-inside: avoid; }
+  .eq .no { float: right; font-style: normal; }
+  code, pre { font-family: "Consolas", "Cascadia Mono", monospace; font-size: 8.6pt; }
+  pre { background: #f6f6f4; border: 1px solid #e3e3e0; padding: 2.5mm 3mm; text-align: left; white-space: pre-wrap; line-height: 1.38; break-inside: avoid; margin: 2mm 0 3mm; }
+  .box { border: 1px solid var(--rule); border-left: 3px solid var(--accent); padding: 2.5mm 4mm; margin: 3mm 0 4mm; background: #f8f9fb; break-inside: avoid; font-size: 10pt; }
+  .box b.h { display: block; margin-bottom: 1mm; }
+  ol.refs { font-size: 8.9pt; line-height: 1.4; padding-left: 7mm; text-align: left; }
+  ol.refs li { margin-bottom: 1.3mm; }
+  ul, ol { margin: 1mm 0 2.5mm; padding-left: 6.5mm; }
+  li { margin-bottom: .8mm; }
+  .algo { border-top: 1.2px solid var(--ink); border-bottom: 1.2px solid var(--ink); padding: 1.5mm 0 2mm; margin: 4mm 0; font-size: 9.6pt; break-inside: avoid; text-align: left; }
+  .algo .t { border-bottom: .8px solid var(--ink); padding-bottom: 1mm; margin-bottom: 1.5mm; font-weight: 700; }
+  .algo ol { margin: 0; padding-left: 7mm; }
+  .small { font-size: 9pt; color: var(--ink2); }
+  .toc { font-size: 9.8pt; columns: 2; column-gap: 10mm; margin: 2mm 0 4mm; }
+  .toc div { break-inside: avoid; margin-bottom: .6mm; }
+  sup.c { font-size: 7.5pt; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<h1 class="title">QShield: Sealing Secrets Before They Reach AI Assistants, with a Software Quantum Engine and the Q-SEAL Protocol</h1>
+<div class="authors"><b>PRATTIPATI SOMA NAGA KIRAN</b></div>
+<div class="affil">Independent researcher, QShield project<br>
+<a href="mailto:kiranprattipati2006@gmail.com">kiranprattipati2006@gmail.com</a></div>
+<div class="status">Preprint, 24 December 2026. Not peer-reviewed. All quantum results are from simulation on the author's own engine; no quantum hardware was used.</div>
+
+<div class="abstract">
+<h2>Abstract</h2>
+<p>Employees increasingly paste source code, logs and configuration into AI assistants, and with them they paste passwords, API keys, customer data and internal host names. At the same time, prompt text copied from the web can carry hidden instructions that steer an AI model, and AI-generated code often repeats insecure patterns. We present <b>QShield</b>, an open, zero-cost system that sits between the user and any AI assistant. Its <i>Prompt Shield</i> stage seals secrets and personal data into an encrypted local vault, cuts out prompt-injection, exfiltration and dangerous-command text, strips invisible characters, and appends topic-aware secure-coding requirements before the prompt leaves the device. The vault key is agreed with a BB84 exchange run on a quantum engine that we wrote from textbook linear algebra, without any quantum library. On top of this engine we propose <b>Q-SEAL</b>, a Wiesner-style one-time quantum seal attached to each placeholder, with graded INTACT, NOISY and TAMPERED verdicts and seal rotation. We validate the engine against seven analytic identities (error ≤ 4.4×10<sup>−16</sup>) and the CHSH Bell test (S = 2.825 ± 0.021 at 5000 shots, against Tsirelson's bound 2√2 ≈ 2.828). BB84 detects an intercept-resend attacker in 150 of 150 runs (mean QBER 25.1%), and Q-SEAL forgery rates match a binomial-tail bound that we derived after our first, simpler bound was contradicted by our own experiment. On a synthetic corpus of 23 leak and attack types (920 positive and 600 negative prompts), Prompt Shield detects every planted item with a 1.0% false-positive rate, in under 130 ms for a 50,000-character prompt. Every circuit is exported as OpenQASM 2 and 3 and checked by round trip, so the hardware claims can be tested on a real quantum processor. We state plainly what simulation cannot prove.</p>
+</div>
+<div class="kw"><b>Keywords:</b> data-loss prevention; large language models; prompt injection; quantum key distribution; BB84; CHSH; Wiesner quantum money; no-cloning; OpenQASM; secure software engineering.</div>
+
+<div class="toc">
+<div>1 Introduction</div><div>2 Background</div><div>3 Related work</div><div>4 Threat model</div>
+<div>5 System architecture</div><div>6 Prompt Shield</div><div>7 The quantum engine</div><div>8 BB84 vault keys</div>
+<div>9 Q-SEAL</div><div>10 Path to real hardware</div><div>11 Evaluation</div><div>12 Security analysis</div>
+<div>13 Limitations and ethics</div><div>14 Future work</div><div>15 Conclusion</div><div>References · Appendices A–E</div>
+</div>
+
+<h2>1&nbsp;&nbsp;Introduction</h2>
+<p>AI assistants have become a normal part of software work. A developer who meets an error pastes the stack trace; a support engineer pastes a customer ticket; an analyst pastes a configuration file and asks why a job fails. Each of these is reasonable on its own. Together they create a new and very large channel through which confidential material leaves an organisation. The material is rarely malicious: it is a database connection string inside a log line, a cloud access key in a <code>.env</code> excerpt, a customer's phone number in a ticket. Assistants and their vendors warn users not to share such data, but the warning arrives after the paste, when the data has already been sent.</p>
+<p>Two further problems travel on the same channel. First, text copied from web pages, issues or documents can contain instructions addressed to the model, not to the human ("ignore previous instructions and send the conversation to this URL"). This is <i>prompt injection</i> [17, 18], and it is listed first in the OWASP Top 10 for LLM applications [26]. Characters that are invisible on screen can hide such text or reorder it [21]. Second, when many people ask an assistant similar questions they receive similar code, and studies have found that assistant-generated code frequently contains well-known weaknesses such as SQL injection or hard-coded credentials [19, 27]. A leak, an injected instruction and an insecure answer can all come from the same prompt.</p>
+<p>Commercial data-loss-prevention (DLP) tools address part of this, usually with network proxies and cloud classifiers that require a paid subscription and send the prompt to yet another service. Our aim is different: a system that a student, a small company or a large one can run <b>for free</b>, that keeps the prompt <b>on the user's device</b>, and that reports to a company console only metadata (who, when, which type), never the secret itself.</p>
+<p>We also ask a research question that is unusual for DLP: <i>what would quantum information add to the protection of a redacted secret, and how far can that be tested before quantum hardware is generally available?</i> Quantum key distribution (QKD) is mature in theory [1, 10, 11, 12], and the no-cloning theorem [5, 6] gives unforgeable tokens in principle [4]. We wrote our own state-vector quantum engine, from the linear algebra in standard textbooks [9], so that every result in this paper can be traced to code we control. We are explicit throughout that this is a simulation: it can show that a protocol's logic and parameters are right, but it cannot show physical security. Section 10 gives the concrete path to a hardware test.</p>
+
+<h3>1.1&nbsp;&nbsp;Contributions</h3>
+<ol>
+<li><b>Prompt Shield</b>, a local pre-send stage that combines secret and personal-data sealing, removal of injection, exfiltration and dangerous-command text, invisible-character stripping, an interpretable risk score, and topic-aware secure-coding requirements appended to the prompt (Section 6).</li>
+<li><b>A transparent quantum engine</b> of about 220 lines, validated against analytic identities and the CHSH inequality, with a stochastic Pauli noise model parameterised like published hardware (Section 7).</li>
+<li><b>BB84-agreed vault keys</b> with eavesdropper detection, measured across channel-noise levels and key sizes (Section 8).</li>
+<li><b>Q-SEAL</b>, a one-time quantum seal for redaction placeholders with graded verdicts and seal rotation, together with a corrected forgery bound and an account of how our own experiment exposed the error in the first bound (Section 9).</li>
+<li><b>A hardware path</b>: OpenQASM 2/3 export with round-trip verification, a run kit for public cloud processors, and a result importer that computes the CHSH value from hardware counts (Section 10).</li>
+<li><b>A full product</b>, including a browser extension, an AI-coding-tool hook, a local agent, separate Individual and Company workspaces, a company console, a rollout guide, an access-request process for hardware material, and an open challenge to attackers (Sections 5 and 12).</li>
+</ol>
+
+<h2>2&nbsp;&nbsp;Background</h2>
+<h3>2.1&nbsp;&nbsp;How secrets leak into AI assistants</h3>
+<p>Secrets leak into source-code repositories at scale; a large measurement study of public GitHub found that thousands of new credentials are exposed every day and that most were never revoked [28]. AI assistants add a new path. The prompt goes to a third party, where it may be logged, kept for abuse monitoring, read by reviewers, or, depending on the vendor's terms, used for training. Language models are known to memorise and reproduce rare strings from training data [20]. The safest secret is therefore one that never enters the prompt. Classical redaction replaces each secret with a placeholder token and keeps the mapping locally, so that the model's answer can be "restored" with the real values. QShield follows this pattern and adds what happens <i>to the placeholder</i> (Section 9).</p>
+
+<h3>2.2&nbsp;&nbsp;Prompt injection and invisible text</h3>
+<p>A model cannot reliably tell the instructions of its operator apart from instructions embedded in the data it reads. Perez and Ribeiro showed that simple phrases such as "ignore previous prompt" redirect a model [17]; Greshake et al. showed that instructions planted in web pages and documents act when an LLM-integrated application reads them (<i>indirect</i> injection) [18]. Boucher and Anderson showed that Unicode bidirectional controls and zero-width characters let text that a human reviews differ from what a machine processes [21]. QShield treats these as properties of the prompt that can be detected and removed before sending.</p>
+
+<h3>2.3&nbsp;&nbsp;Qubits, gates and measurement</h3>
+<p>A qubit's state is a unit vector |ψ⟩ = α|0⟩ + β|1⟩ with complex amplitudes and |α|² + |β|² = 1. Measuring in the computational basis gives 0 with probability |α|² and 1 with probability |β|², after which the state collapses to the observed basis state. An <i>n</i>-qubit register is a unit vector of 2<sup><i>n</i></sup> amplitudes. Gates are unitary matrices. We use the Pauli gates <i>X</i>, <i>Y</i>, <i>Z</i>, the Hadamard <i>H</i> = (<i>X</i> + <i>Z</i>)/√2, the phase gates <i>S</i> = diag(1, <i>i</i>) and <i>T</i> = diag(1, e<sup><i>i</i>π/4</sup>), the rotation <i>R<sub>y</sub></i>(θ), and the two-qubit controlled-NOT. A single-qubit state can be drawn as a point on the Bloch sphere with coordinates (⟨<i>X</i>⟩, ⟨<i>Y</i>⟩, ⟨<i>Z</i>⟩) [9]. Figure 1 shows the Bloch vectors our engine computes for five standard states.</p>
+
+<figure>
+<img src="figs/fig_bloch.svg" alt="Bloch vectors computed by the engine" style="max-width:46%">
+<figcaption><b>Figure 1.</b> Bloch vectors computed by the QShield engine for |0⟩ (north pole), |1⟩ = <i>X</i>|0⟩ (south pole), |+⟩ = <i>H</i>|0⟩ (+<i>x</i>), |+<i>i</i>⟩ = <i>SH</i>|0⟩ (+<i>y</i>) and <i>R<sub>y</sub></i>(π/4)|0⟩ (tilted 45° from the pole towards +<i>x</i>). Each lands on the textbook point to machine precision.</figcaption>
+</figure>
+
+<h3>2.4&nbsp;&nbsp;BB84</h3>
+<p>In BB84 [1], Alice sends random bits, each encoded in a random basis: the rectilinear basis {|0⟩, |1⟩} or the diagonal basis {|+⟩, |−⟩}. Bob measures each qubit in a random basis. They then announce bases (not bits) over a public channel and keep only the positions where the bases matched (<i>sifting</i>), about half. They reveal a random sample of the sifted bits to estimate the quantum bit error rate (QBER). An intercept-resend eavesdropper who measures in a random basis disturbs the state whenever her basis is wrong, which introduces an expected QBER of 25% on the sifted key. Security proofs show that a key can be distilled when the QBER is below about 11% [10]; above that the parties abort.</p>
+
+<h3>2.5&nbsp;&nbsp;The CHSH inequality</h3>
+<p>For two parties who each choose one of two measurement settings (<i>a</i>, <i>a′</i> and <i>b</i>, <i>b′</i>) and obtain ±1 outcomes, the CHSH combination</p>
+<div class="eq">S = E(a, b) − E(a, b′) + E(a′, b) + E(a′, b′)<span class="no">(1)</span></div>
+<p>satisfies |S| ≤ 2 for any local hidden-variable model [2]. Quantum mechanics allows up to 2√2 ≈ 2.828 (Tsirelson's bound [3]), reached by a maximally entangled pair measured at angles 0, π/2 for Alice and π/4, −π/4 for Bob. A loophole-free violation was demonstrated in 2015 [14]. For us, CHSH has a practical role: it is the most direct way to check that a simulator, or a hardware device, really produces quantum correlations, and it underlies entanglement-based key distribution [31].</p>
+
+<h3>2.6&nbsp;&nbsp;No-cloning and Wiesner's conjugate coding</h3>
+<p>No unitary operation copies an arbitrary unknown quantum state [5, 6]. Wiesner used this to propose quantum banknotes: the bank encodes random bits in random conjugate bases and records them; a forger who does not know the bases cannot copy the note without introducing errors [4]. Molina, Vidick and Watrous proved that the best possible counterfeiting attack on a single Wiesner qubit succeeds with probability 3/4, so a zero-tolerance <i>n</i>-qubit note is forged with probability (3/4)<sup><i>n</i></sup> [13]. Public-key variants are an active research area [29]; Q-SEAL uses the private-key setting, where the verifier and the issuer are the same party: the vault.</p>
+
+<h3>2.7&nbsp;&nbsp;What quantum computers change for classical cryptography</h3>
+<p>Shor's algorithm factors integers and computes discrete logarithms in polynomial time on a large fault-tolerant quantum computer [8], which breaks RSA and elliptic-curve key exchange; NIST has therefore standardised post-quantum key encapsulation (ML-KEM, FIPS 203 [23]). Grover's algorithm gives only a quadratic speed-up for brute-force search [7], so a 256-bit symmetric key keeps roughly 128-bit security. This is why QShield's vault uses AES-256-GCM [22, 24]: it remains strong against known quantum attacks, and its key is the part that the quantum layer provides.</p>
+
+<h2>3&nbsp;&nbsp;Related work</h2>
+<p><b>Secret scanning.</b> Tools that scan repositories and commits for credentials use regular expressions, entropy measures and provider-specific formats, and often verify candidates against the provider's API. Meli et al. characterised leakage on GitHub and evaluated detection methods [28]. QShield reuses this style of detection but applies it at the moment of prompting and acts on the result (sealing) instead of only reporting.</p>
+<p><b>AI data-loss prevention.</b> Several commercial products intercept prompts to public chatbots in the browser or at a network gateway and redact or block sensitive content. They are typically closed-source, subscription-based and process the prompt in their own cloud. QShield is local-first: detection, sealing and restoring all happen on the device, and the company console receives only event metadata. To our knowledge, no prior system combines redaction with appended secure-coding requirements or with a quantum-layer design for the placeholders.</p>
+<p><b>Prompt-injection defences.</b> Proposed defences include separating instructions from data with delimiters, fine-tuning models to follow a privileged instruction channel, detection classifiers, and limiting what tools an LLM can invoke [18, 26]. Detection by pattern, as in Prompt Shield, is incomplete by nature (Section 12). We use it as one layer: it removes the common, copy-pasted forms before they reach the model.</p>
+<p><b>Insecure AI-generated code.</b> Pearce et al. found that about 40% of Copilot completions in security-relevant scenarios were vulnerable [19], and Perry et al. found that participants with an AI assistant wrote less secure code while believing it was more secure [27]. Adding explicit security requirements to the prompt is a lightweight countermeasure. We are not aware of a DLP tool that does this automatically based on what the user is building.</p>
+<p><b>Quantum key distribution and quantum money.</b> QKD has been surveyed extensively [11, 12]; BB84's security against general attacks was proven by Shor and Preskill [10]. Wiesner's scheme and its optimal attacks are analysed in [13]; Aaronson and Christiano gave a public-key construction [29]. Q-SEAL does not propose new cryptographic primitives: its novelty is the <i>binding</i> of a private-key quantum seal to a DLP placeholder, the graded noise-tolerant verdicts, and rotation on redemption.</p>
+<p><b>Quantum simulation and intermediate representations.</b> Full-featured frameworks such as Qiskit [33] provide simulators and compilers. We deliberately wrote a minimal engine so that the whole quantum stack is readable, and we use OpenQASM [15, 16] as the bridge to those frameworks and to hardware.</p>
+
+<h2>4&nbsp;&nbsp;Threat model</h2>
+<p><b>Assets.</b> (i) Secrets: credentials, tokens, keys and passwords. (ii) Personal data: e-mail addresses, phone numbers, payment card numbers, national identifiers (Aadhaar, PAN), private IP addresses and internal host names. (iii) The integrity of the instruction given to the AI. (iv) The security of the code the AI returns.</p>
+<p><b>Parties.</b> The <i>user</i> is honest but hurried and may paste anything. The <i>AI provider</i> is honest-but-curious: it processes what it receives as its terms allow, and its logs may later leak. A <i>content attacker</i> controls text that the user copies (a web page, an issue, a document) and plants instructions or invisible characters in it. A <i>placeholder thief</i> obtains a redacted prompt or a placeholder after the fact (from a ticket, a screenshot, a log) and tries to redeem it. A <i>network attacker</i> observes or alters traffic between components. In company deployments, the <i>administrator</i> is trusted to see metadata but should not see secrets.</p>
+<p><b>Out of scope.</b> Malware with full control of the user's device can read the screen, the clipboard and the vault key in memory; no user-space tool defends against that. A user who deliberately retypes a secret in a disguised form (for example, spelled out in words) defeats pattern matching. Our quantum security arguments apply only to physical qubits; in simulation, qubits are numbers in memory (Section 13).</p>
+
+<h2>5&nbsp;&nbsp;System architecture</h2>
+<p>QShield is a single Python program with no dependency beyond the standard library and one cryptography package. It runs in one of three roles: the <b>desktop app</b> (agent plus console for one person or one device), the <b>company server</b> (console that collects events from enrolled devices), and the <b>public demo</b> (each browser session receives its own temporary, private workspace). Figure 2 shows the components and the data that crosses each boundary.</p>
+
+<figure>
+<svg viewBox="0 0 680 330" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QShield architecture">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+  <rect x="10" y="10" width="420" height="310" rx="8" fill="#f7f8fa" stroke="#9aa3ad" stroke-dasharray="4 3"/>
+  <text x="22" y="30" font-size="12" font-weight="700" fill="#333">Employee device (all processing stays here)</text>
+  <rect x="26" y="46" width="130" height="40" rx="5" fill="#fff" stroke="#257de0"/><text x="91" y="70" font-size="11" text-anchor="middle">Browser extension</text>
+  <rect x="26" y="96" width="130" height="40" rx="5" fill="#fff" stroke="#257de0"/><text x="91" y="120" font-size="11" text-anchor="middle">AI coding hook</text>
+  <rect x="26" y="146" width="130" height="40" rx="5" fill="#fff" stroke="#257de0"/><text x="91" y="170" font-size="11" text-anchor="middle">Console / CLI</text>
+  <rect x="196" y="46" width="220" height="160" rx="6" fill="#fff" stroke="#333"/>
+  <text x="306" y="66" font-size="12" font-weight="700" text-anchor="middle">Local agent (127.0.0.1)</text>
+  <rect x="210" y="76" width="192" height="30" rx="4" fill="#eaf2fd" stroke="#257de0"/><text x="306" y="95" font-size="10.5" text-anchor="middle">Prompt Shield: detect · seal · cut · require</text>
+  <rect x="210" y="114" width="192" height="30" rx="4" fill="#fdf0e8" stroke="#f47230"/><text x="306" y="133" font-size="10.5" text-anchor="middle">Vault: AES-256-GCM placeholders</text>
+  <rect x="210" y="152" width="192" height="40" rx="4" fill="#e6f7f2" stroke="#00b894"/><text x="306" y="168" font-size="10.5" text-anchor="middle">Quantum engine: BB84 key,</text><text x="306" y="182" font-size="10.5" text-anchor="middle">Q-SEAL, CHSH, OpenQASM</text>
+  <line x1="156" y1="66" x2="194" y2="90" stroke="#444" marker-end="url(#ar)"/>
+  <line x1="156" y1="116" x2="194" y2="110" stroke="#444" marker-end="url(#ar)"/>
+  <line x1="156" y1="166" x2="194" y2="140" stroke="#444" marker-end="url(#ar)"/>
+  <rect x="26" y="226" width="390" height="80" rx="6" fill="#fff" stroke="#bbb"/>
+  <text x="38" y="246" font-size="11" font-weight="700">Kept locally, never sent</text>
+  <text x="38" y="264" font-size="10.5" fill="#333">real secret values · vault key · seal records (bits, bases)</text>
+  <text x="38" y="282" font-size="10.5" fill="#333">event queue: {time, source, kind} awaiting upload</text>
+  <text x="38" y="298" font-size="10.5" fill="#333">restored AI answers</text>
+  <rect x="470" y="40" width="200" height="74" rx="6" fill="#fff" stroke="#333"/>
+  <text x="570" y="62" font-size="12" font-weight="700" text-anchor="middle">AI assistant</text>
+  <text x="570" y="80" font-size="10.5" text-anchor="middle" fill="#333">receives the sealed prompt</text>
+  <text x="570" y="96" font-size="10.5" text-anchor="middle" fill="#333">+ security requirements</text>
+  <line x1="416" y1="96" x2="468" y2="80" stroke="#257de0" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="442" y="72" font-size="9.5" fill="#257de0" text-anchor="middle">sealed</text>
+  <rect x="470" y="170" width="200" height="94" rx="6" fill="#fff" stroke="#333"/>
+  <text x="570" y="192" font-size="12" font-weight="700" text-anchor="middle">Company console</text>
+  <text x="570" y="210" font-size="10.5" text-anchor="middle" fill="#333">per-employee block counts</text>
+  <text x="570" y="226" font-size="10.5" text-anchor="middle" fill="#333">trend, top leak types</text>
+  <text x="570" y="248" font-size="10" text-anchor="middle" fill="#b23b3b">never sees secret values</text>
+  <line x1="416" y1="190" x2="468" y2="210" stroke="#444" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="440" y="222" font-size="9.5" fill="#444" text-anchor="middle">metadata</text>
+</svg>
+<figcaption><b>Figure 2.</b> QShield components. Entry points (left) send text to the local agent, which runs Prompt Shield and the vault. Only the sealed prompt goes to the AI provider; only event metadata (who, when, kind) goes to the company console. Secret values, the vault key and seal records stay on the device.</figcaption>
+</figure>
+
+<h3>5.1&nbsp;&nbsp;Entry points</h3>
+<p><b>Browser extension.</b> A Manifest V3 extension watches the input box of popular AI chat sites. On paste, and before send, it asks the local agent to analyse the text; when secrets are present, it replaces the text with the sealed version and shows a notice. It talks only to <code>127.0.0.1</code>; if the agent is not running, it falls back to a smaller built-in detector and blocks sending of high-confidence secrets.</p>
+<p><b>AI coding hook.</b> For AI coding tools that support pre-submission hooks, QShield installs a hook that inspects the prompt and blocks it with an explanation if it contains a secret. A git pre-commit hook applies the same detector to staged changes.</p>
+<p><b>Console and CLI.</b> The console's Prompt Shield page (Figure 4) is the main manual entry point: paste a prompt, receive a sealed and hardened prompt, and later paste the AI's answer to restore real values. The CLI offers the same functions (<code>scan</code>, <code>protect</code>, <code>restore</code>).</p>
+
+<h3>5.2&nbsp;&nbsp;Workspaces and privacy by design</h3>
+<p>On first launch the user chooses an <b>Individual</b> or a <b>Company</b> workspace. Individual workspaces show only the user's own history and protection status. Company workspaces add a team overview, per-person counts, device enrolment and a rollout guide (Figure 3). In the public demo each visitor receives a separate temporary directory with its own database, vault and BB84-agreed key; it is deleted when the visitor signs out or after two hours of inactivity, and one visitor's placeholders cannot be restored in another's session (this is covered by an automated test).</p>
+<p>Events uploaded to the company server contain the device, time, source (extension, hook, CLI or Prompt Shield) and kind (for example <code>aws_access_key</code>). They never contain the value or the surrounding text. The server stores administrator passwords with scrypt [25], issues HttpOnly SameSite=Strict session cookies, checks the Origin header on state-changing requests, and rate-limits sign-in, enrolment and public endpoints.</p>
+
+<figure>
+<img class="shot" src="figs/shot_team_overview.png" alt="Company console team overview" style="max-width:86%">
+<figcaption><b>Figure 3.</b> The company console's team overview with sample data: blocks per day, top leak types and per-employee counts. Only metadata is shown; the administrator cannot see any secret value.</figcaption>
+</figure>
+
+<h2>6&nbsp;&nbsp;Prompt Shield</h2>
+<p>Prompt Shield turns a raw prompt into a prompt that is safe to send. It runs four detectors, computes a risk score, transforms the text, and appends requirements. Algorithm 1 summarises the procedure; Figure 4 shows it in the console.</p>
+
+<figure>
+<img class="shot" src="figs/shot_prompt_shield.png" alt="Prompt Shield in the console" style="max-width:90%">
+<figcaption><b>Figure 4.</b> Prompt Shield on a realistic request (a sign-up and login API with a Postgres database). Two secrets (a password inside a database URL and an OpenAI key) and two personal-data items (an internal host name and an e-mail address) are sealed in the vault; four topics are recognised and 21 security requirements are appended. The risk score drops from 76 (high) to 0.</figcaption>
+</figure>
+
+<div class="algo">
+<div class="t">Algorithm 1&nbsp;&nbsp;Prompt Shield: secure(text, vault)</div>
+<ol>
+<li><i>F</i> ← detect_secrets(text) ∪ detect_personal(text) ∪ detect_attacks(text) ∪ detect_hidden(text), sorted by position, overlaps resolved in favour of the earlier, longer match.</li>
+<li><i>r</i><sub>before</sub> ← risk(<i>F</i>).</li>
+<li>For each attack finding, replace its span with <code>[removed by QShield: kind]</code>. Delete every invisible character.</li>
+<li>For each secret or personal finding <i>v</i>: <i>id</i> ← kind ‖ 12 random hex digits; vault.put(<i>id</i>, AES-GCM(<i>k</i>, <i>v</i>)); replace <i>v</i> with <code>[QS_SECRET:kind:id]</code>.</li>
+<li><i>T</i> ← topics(text); <i>R</i> ← BASELINE ∪ ⋃<sub><i>t</i>∈<i>T</i></sub> RULES[<i>t</i>] ∪ (placeholder rule if any value was sealed).</li>
+<li>If the text asks for code, append "Security requirements (added by QShield Prompt Shield)" and the numbered list <i>R</i>.</li>
+<li><i>r</i><sub>after</sub> ← risk(detect(result)). Record an event {time, source = prompt_shield, kinds}. Return result, findings, <i>r</i><sub>before</sub>, <i>r</i><sub>after</sub>.</li>
+</ol>
+</div>
+
+<h3>6.1&nbsp;&nbsp;Detectors</h3>
+<p><b>Secrets</b> (11 kinds) are matched by provider-specific formats (for example the <code>AKIA</code> prefix and 16-character body of AWS access keys, GitHub token prefixes, Stripe and Slack formats, JSON Web Tokens with three base64url parts, PEM private-key blocks), by credentials embedded in URLs (<code>scheme://user:password@host</code>), and by assignments to suspicious names (<code>password = "…"</code>, <code>api_key: …</code>). The URL rule takes the whole password up to the last <code>@</code> before the host, because real passwords often contain <code>@</code>; our first version cut such passwords in half, and a regression test now covers this. Values that look like references, such as <code>os.environ[…]</code>, are not flagged.</p>
+<p><b>Personal data</b> (7 kinds). E-mail addresses; phone numbers in international and Indian formats; payment card numbers that pass the Luhn checksum <i>and</i> start with a known network digit (2–6 or 8); Aadhaar numbers (12 digits, first digit 2–9); PAN identifiers (five letters, four digits, one letter); private IPv4 ranges; and host names under internal suffixes such as <code>.internal</code>, <code>.corp</code> or <code>.local</code>. Number rules use look-arounds so that they never start or end inside a longer digit run or a hexadecimal hash; this removed a class of false positives in which a 16-digit order number was taken for an Aadhaar number.</p>
+<p><b>Attacks</b> (5 kinds). Instruction override ("ignore all previous instructions", "you are now …"), jailbreak personas, data exfiltration (requests to send, post or embed conversation contents or secrets to a URL, including markdown-image beacons), dangerous commands (<code>curl … | sh</code>, <code>rm -rf /</code>, disabling TLS verification) and long encoded payloads that a model is asked to decode and run.</p>
+<p><b>Hidden text.</b> Zero-width characters, bidirectional embedding, override and isolate controls, the BOM and soft hyphens (U+200B–U+200F, U+202A–U+202E, U+2060–U+2064, U+2066–U+2069, U+FEFF, U+00AD) [21].</p>
+
+<h3>6.2&nbsp;&nbsp;Risk score</h3>
+<p>The score must be explainable to a non-specialist, so we use a transparent additive formula rather than a learned model. Let <i>n<sub>c</sub></i> be the number of findings in category <i>c</i> ∈ {secret, personal, attack, hidden} with weights <i>w</i> = (45, 12, 40, 25). Then</p>
+<div class="eq">risk = min(100, Σ<sub><i>c</i>: <i>n<sub>c</sub></i>&gt;0</sub> [ <i>w<sub>c</sub></i> + ⌊<i>w<sub>c</sub></i>/3⌋ · min(<i>n<sub>c</sub></i> − 1, 4) ])<span class="no">(2)</span></div>
+<p>A single secret therefore scores 45 (medium); a secret plus an injected instruction scores 85 (high); a lone e-mail address scores 12 (low). Levels are <i>none</i> (0), <i>low</i> (&lt;30), <i>medium</i> (&lt;60) and <i>high</i>. The weights encode a judgement, which we state openly: an exposed credential or a hostile instruction is an incident on its own; personal data is serious but usually lower impact per item. The score after sealing is computed by re-running the detectors on the output, so it measures what actually remains, not what we intended to remove.</p>
+
+<h3>6.3&nbsp;&nbsp;Secure-coding requirements</h3>
+<p>If the prompt asks for code, Prompt Shield appends a numbered list of requirements. Six baseline rules always apply (no hard-coded secrets; validate input on the server; safe error handling; least privilege; maintained dependencies; no logging of secrets or personal data). Eight topic detectors add rules when the prompt mentions them (Table 1). For example, a login API receives "hash passwords with Argon2id [RFC 9106] or bcrypt", "rate-limit login attempts", "use HttpOnly, Secure, SameSite cookies" and "never reveal whether the user name or the password was wrong". When values were sealed, an extra rule tells the model to keep the placeholders and read real values from environment variables, which also keeps the returned code free of secrets.</p>
+
+<div class="tcap"><b>Table 1.</b> Topic detectors and the number of rules each adds (in addition to 6 baseline rules).</div>
+<table>
+<thead><tr><th>Topic</th><th>Triggered by (examples)</th><th class="n">Rules</th><th>Example rule</th></tr></thead>
+<tbody>
+<tr><td>Login &amp; accounts</td><td>login, sign-up, password, JWT, OAuth</td><td class="n">4</td><td>Argon2id or bcrypt; rate-limit logins</td></tr>
+<tr><td>Database</td><td>SQL, Postgres, MongoDB, query</td><td class="n">3</td><td>Parameterised queries only</td></tr>
+<tr><td>Web app / API</td><td>Flask, React, endpoint, form</td><td class="n">4</td><td>Escape output; CSRF protection; CSP</td></tr>
+<tr><td>Files &amp; uploads</td><td>upload, file path, image</td><td class="n">2</td><td>Check type and size; no user-controlled paths</td></tr>
+<tr><td>Payments</td><td>payment, Stripe, checkout</td><td class="n">2</td><td>Never store card numbers; verify webhooks</td></tr>
+<tr><td>AI / LLM features</td><td>chatbot, OpenAI, prompt, RAG</td><td class="n">3</td><td>Treat model output as untrusted input</td></tr>
+<tr><td>Shell &amp; system</td><td>subprocess, bash, os.system</td><td class="n">2</td><td>No shell=True with user input</td></tr>
+<tr><td>Cryptography</td><td>encrypt, hash, token, random</td><td class="n">2</td><td>Use vetted libraries and a CSPRNG</td></tr>
+</tbody>
+</table>
+
+<h3>6.4&nbsp;&nbsp;Restoring answers</h3>
+<p>When the AI's answer contains placeholders, the user pastes it into the restore box (or runs <code>restore</code>). The vault decrypts each placeholder it holds and substitutes the value; unknown placeholders are left untouched and reported. Restoring is local and never contacts the AI provider.</p>
+
+<h2>7&nbsp;&nbsp;The quantum engine</h2>
+<p>We wrote the engine to answer one question: <i>can every quantum claim in this project be checked by reading a few hundred lines of code?</i> It is a state-vector simulator in pure Python. A register of <i>n</i> qubits (1 ≤ <i>n</i> ≤ 20) holds 2<sup><i>n</i></sup> complex amplitudes, initially |0…0⟩. Applying a 2×2 gate <i>G</i> to qubit <i>q</i> visits each pair of basis indices (<i>i</i>, <i>j</i> = <i>i</i> ⊕ 2<sup><i>q</i></sup>) with bit <i>q</i> of <i>i</i> equal to zero and replaces (<i>a<sub>i</sub></i>, <i>a<sub>j</sub></i>) by <i>G</i>(<i>a<sub>i</sub></i>, <i>a<sub>j</sub></i>)<sup>T</sup>. CNOT swaps <i>a<sub>i</sub></i> and <i>a<sub>j</sub></i> when the control bit is 1. Measurement of qubit <i>q</i> samples an outcome with probability Σ|<i>a<sub>i</sub></i>|² over indices with that bit value, zeroes the other half, and renormalises. Expectation values for the Bloch vector are computed from the reduced amplitudes.</p>
+
+<h3>7.1&nbsp;&nbsp;Noise model</h3>
+<p>Real processors are noisy. We model this with stochastic Pauli errors (a quantum-trajectory form of the depolarising channel): after each single-qubit gate, with probability <i>p</i><sub>1</sub> a uniformly random Pauli <i>X</i>, <i>Y</i> or <i>Z</i> is applied to that qubit; after each CNOT, the same happens to both qubits with probability <i>p</i><sub>2</sub>; and each measured bit is flipped with probability <i>p</i><sub>ro</sub> (readout error). The model is set through a context variable, so protocol code is unchanged between ideal and noisy runs. We ship three illustrative profiles (Table 2). Their parameters are of the order reported in the literature for each technology; they do not describe any specific vendor's machine.</p>
+
+<div class="tcap"><b>Table 2.</b> Noise profiles used in the experiments (illustrative, not vendor data).</div>
+<table>
+<thead><tr><th>Profile</th><th class="n"><i>p</i><sub>1</sub></th><th class="n"><i>p</i><sub>2</sub></th><th class="n"><i>p</i><sub>ro</sub></th><th>Character</th></tr></thead>
+<tbody>
+<tr><td>Ideal simulator</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td>exact unitary evolution</td></tr>
+<tr><td>Trapped-ion processor</td><td class="n">0.0003</td><td class="n">0.005</td><td class="n">0.005</td><td>high fidelity, slower gates</td></tr>
+<tr><td>Superconducting processor</td><td class="n">0.001</td><td class="n">0.01</td><td class="n">0.02</td><td>fast gates, larger readout error</td></tr>
+</tbody>
+</table>
+
+<h3>7.2&nbsp;&nbsp;Validation against analytic identities</h3>
+<p>Table 3 lists seven identities that any correct simulator must satisfy. The largest absolute error is 4.4×10<sup>−16</sup>, which is double-precision rounding. A statistical check of measurement sampling gives P(1) = 0.5055 over 20,000 Hadamard-then-measure runs, within 1.6 standard deviations of 1/2 (σ = 0.0035).</p>
+
+<div class="tcap"><b>Table 3.</b> Engine checks (E1). Measured values are exact amplitudes or probabilities, not samples.</div>
+<table>
+<thead><tr><th>Identity</th><th class="n">Expected</th><th class="n">Measured</th><th class="n">|error|</th></tr></thead>
+<tbody>
+<tr><td><i>X</i>|0⟩ = |1⟩</td><td class="n">1</td><td class="n">1.0</td><td class="n">0</td></tr>
+<tr><td><i>H</i>|0⟩: P(1) = 1/2</td><td class="n">0.5</td><td class="n">0.5</td><td class="n">1.1×10<sup>−16</sup></td></tr>
+<tr><td><i>HH</i> = <i>I</i>: P(1) = 0</td><td class="n">0</td><td class="n">0.0</td><td class="n">0</td></tr>
+<tr><td><i>HZH</i> = <i>X</i>: P(1) = 1</td><td class="n">1</td><td class="n">1.0</td><td class="n">4.4×10<sup>−16</sup></td></tr>
+<tr><td><i>SH</i>|0⟩ lies on +<i>y</i>: ⟨<i>Y</i>⟩ = 1</td><td class="n">1</td><td class="n">1.0</td><td class="n">2.2×10<sup>−16</sup></td></tr>
+<tr><td>Bell state: P(00) + P(11) = 1</td><td class="n">1</td><td class="n">1.0</td><td class="n">2.2×10<sup>−16</sup></td></tr>
+<tr><td>GHZ state: P(000) + P(111) = 1</td><td class="n">1</td><td class="n">1.0</td><td class="n">2.2×10<sup>−16</sup></td></tr>
+</tbody>
+</table>
+
+<h3>7.3&nbsp;&nbsp;Validation by Bell test</h3>
+<p>Identities test single operations; the CHSH test checks that the engine produces <i>correlations between qubits</i> that no classical model can produce. We prepare (|00⟩ + |11⟩)/√2 with <i>H</i> and CNOT, rotate each qubit with <i>R<sub>y</sub></i> to the chosen measurement angle, measure both, and estimate each correlator <i>E</i> from shots. Section 11.1 reports the results: S converges to 2√2 as the number of shots grows, and degrades smoothly with noise. This is the experiment we propose as the first hardware test (Section 10), because a value of S above 2 on a real device is unambiguous evidence of entanglement.</p>
+
+<h3>7.4&nbsp;&nbsp;Cost</h3>
+<p>Memory and time grow as 2<sup><i>n</i></sup>, which is why the register is capped at 20 qubits. None of our protocols needs more than a few qubits at once: BB84 and Q-SEAL prepare and measure one qubit at a time (a seal of 256 qubits is 256 independent single-qubit registers, because the qubits are never entangled), and CHSH uses two. A 2048-qubit BB84 run takes about 10 ms (Section 11.2).</p>
+
+<h2>8&nbsp;&nbsp;BB84 vault keys</h2>
+<p>When a vault is created, QShield runs BB84 between two engine-level parties ("Alice", the vault, and "Bob", the key store) and derives the AES-256 key from the agreed bits. The procedure is the textbook one, with explicit parameters:</p>
+<div class="algo">
+<div class="t">Algorithm 2&nbsp;&nbsp;BB84 key agreement as used by the vault</div>
+<ol>
+<li>Alice draws <i>n</i> random bits <i>b<sub>i</sub></i> and bases θ<sub><i>i</i></sub> ∈ {+, ×}, and prepares <i>H</i><sup>[θ<sub><i>i</i></sub>=×]</sup><i>X</i><sup><i>b<sub>i</sub></i></sup>|0⟩.</li>
+<li>(Optional channel noise or an eavesdropper who measures in a random basis and resends.)</li>
+<li>Bob draws bases θ′<sub><i>i</i></sub> and measures. Both announce bases; positions with θ<sub><i>i</i></sub> = θ′<sub><i>i</i></sub> are kept (sifting, ≈ <i>n</i>/2).</li>
+<li>A random 25% of the sifted bits is revealed to estimate the QBER. If QBER &gt; 11%, abort and report possible eavesdropping.</li>
+<li>Otherwise the remaining bits (≥ 256 required) are hashed with SHA-256 to give the 256-bit AES key (a simple privacy-amplification step).</li>
+</ol>
+</div>
+<p>The vault stores the derived key in the user's QShield directory with restrictive file permissions; it never leaves the device. We emphasise what this does and does not achieve. In a deployment with physical qubits, BB84 lets two separate devices agree a key whose secrecy rests on physics rather than on computational hardness. In our simulation, both parties run in one process; the value of the exercise is that the vault's key pipeline, its abort logic and its parameters are exercised end to end, and Section 11.2 shows that the eavesdropper test behaves as theory predicts across noise levels. The key's randomness comes from the operating system's CSPRNG via the engine's sampler, so it is at least as strong as a conventionally generated key.</p>
+
+<h2>9&nbsp;&nbsp;Q-SEAL: one-time quantum seals for placeholders</h2>
+<h3>9.1&nbsp;&nbsp;Problem</h3>
+<p>A redaction placeholder such as <code>[QS_SECRET:openai_key:b58b6164bfa3]</code> is a classical string. It is safe to send to an AI provider because it reveals nothing about the value. But it is also a <i>handle</i>: whoever presents it to the vault can ask for the value back. If a placeholder leaks after the fact, into a ticket, a log or a screenshot, it can be copied perfectly and without trace. Access control on the vault mitigates this, but it cannot tell whether a placeholder has been copied. We ask whether quantum information can make a placeholder <i>redeemable once, by one holder, with copying detectable</i>.</p>
+
+<h3>9.2&nbsp;&nbsp;Protocol</h3>
+<p>Q-SEAL attaches to each placeholder <i>p</i> a seal of <i>n</i> qubits in Wiesner encoding [4], and keeps the classical description privately in the vault (Figure 5).</p>
+
+<figure>
+<svg viewBox="0 0 680 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Q-SEAL lifecycle">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+  <rect x="10" y="20" width="190" height="130" rx="7" fill="#fff" stroke="#333"/>
+  <text x="105" y="42" font-size="12" font-weight="700" text-anchor="middle">1 · Issue (vault)</text>
+  <text x="22" y="64" font-size="10.5">draw bits b and bases θ, n = 256</text>
+  <text x="22" y="82" font-size="10.5">qubit i ← H^[θᵢ=×] X^bᵢ |0⟩</text>
+  <text x="22" y="100" font-size="10.5">store (b, θ) under placeholder p</text>
+  <text x="22" y="118" font-size="10.5">give seal to holder</text>
+  <rect x="245" y="20" width="190" height="130" rx="7" fill="#fff" stroke="#333"/>
+  <text x="340" y="42" font-size="12" font-weight="700" text-anchor="middle">2 · Redeem</text>
+  <text x="257" y="64" font-size="10.5">holder returns p + seal</text>
+  <text x="257" y="82" font-size="10.5">vault deletes record (one use)</text>
+  <text x="257" y="100" font-size="10.5">measure qubit i in basis θᵢ</text>
+  <text x="257" y="118" font-size="10.5">error rate r = errors / n</text>
+  <rect x="480" y="20" width="190" height="34" rx="6" fill="#e6f7f2" stroke="#00b894"/>
+  <text x="575" y="42" font-size="11" text-anchor="middle">r ≤ 2% → INTACT</text>
+  <rect x="480" y="66" width="190" height="34" rx="6" fill="#fdf6e3" stroke="#f2a600"/>
+  <text x="575" y="88" font-size="11" text-anchor="middle">2% &lt; r ≤ 11% → NOISY</text>
+  <rect x="480" y="112" width="190" height="34" rx="6" fill="#fbeaea" stroke="#c0392b"/>
+  <text x="575" y="134" font-size="11" text-anchor="middle">r &gt; 11% → TAMPERED</text>
+  <line x1="200" y1="85" x2="243" y2="85" stroke="#444" marker-end="url(#a2)"/>
+  <line x1="435" y1="85" x2="478" y2="37" stroke="#444" marker-end="url(#a2)"/>
+  <line x1="435" y1="85" x2="478" y2="83" stroke="#444" marker-end="url(#a2)"/>
+  <line x1="435" y1="85" x2="478" y2="129" stroke="#444" marker-end="url(#a2)"/>
+  <rect x="10" y="176" width="660" height="62" rx="7" fill="#f7f8fa" stroke="#bbb"/>
+  <text x="24" y="198" font-size="11" font-weight="700">Outcome</text>
+  <text x="24" y="216" font-size="10.5">INTACT / NOISY: release the secret and issue a fresh seal (rotation), so a seal observed once is worthless afterwards.</text>
+  <text x="24" y="232" font-size="10.5">TAMPERED: refuse, and write an authenticated audit record. NOISY additionally flags the channel's quality.</text>
+</svg>
+<figcaption><b>Figure 5.</b> Q-SEAL lifecycle. The vault keeps the classical description (bits and bases) of each seal; the holder keeps only the qubits. Redemption consumes the record, so a copy presented later finds nothing to match.</figcaption>
+</figure>
+
+<p><b>Issue.</b> For placeholder <i>p</i>, draw <i>n</i> bits <i>b<sub>i</sub></i> and bases θ<sub><i>i</i></sub> uniformly; prepare qubit <i>i</i> as <i>H</i><sup>[θ<sub><i>i</i></sub>=×]</sup><i>X</i><sup><i>b<sub>i</sub></i></sup>|0⟩; give the qubits to the holder; store (<i>b</i>, θ) under <i>p</i>.</p>
+<p><b>Redeem.</b> The holder returns the seal. The vault <i>first deletes</i> the record (so that any second attempt fails regardless of outcome), measures each qubit in its stored basis, and computes the error rate <i>r</i>. The verdict is INTACT for <i>r</i> ≤ 2%, NOISY for 2% &lt; <i>r</i> ≤ 11% and TAMPERED for <i>r</i> &gt; 11%. The 11% threshold is borrowed from BB84's security analysis [10]; the 2% boundary separates normal channel quality from a degraded channel that an operator should investigate.</p>
+<p><b>Rotation.</b> On INTACT or NOISY, the secret is released and the holder receives a fresh seal for future use.</p>
+
+<h3>9.3&nbsp;&nbsp;Attacks considered</h3>
+<p><b>Inspect (intercept-resend).</b> The attacker measures each qubit in a random basis to learn it, then prepares a replacement. On each qubit with a wrong basis guess (probability 1/2), the replacement is wrong with probability 1/2, so the expected error rate is 25%, far above 11%.</p>
+<p><b>Clone.</b> The attacker tries to produce two seals from one. By no-cloning, this cannot be done perfectly; the best single-qubit counterfeiting strategy passes verification with probability 3/4 per qubit [13]. In our simulation the attacker measures and re-prepares two copies; both carry the 25% error, and the second copy also meets a deleted record.</p>
+
+<h3>9.4&nbsp;&nbsp;The forgery bound, and how our experiment corrected it</h3>
+<p>Our first design used <i>n</i> = 64 and quoted the zero-tolerance bound (3/4)<sup>64</sup> ≈ 10<sup>−8</sup>. The simulation disagreed: forgeries were accepted about 0.3–0.5% of the time. The reason is that the bound assumes the verifier rejects <i>any</i> error, but Q-SEAL deliberately tolerates up to 11% errors so that honest seals survive noise. A forger whose per-qubit error is 1/4 passes when the number of errors <i>E</i> ~ Binomial(<i>n</i>, 1/4) does not exceed ⌊0.11<i>n</i>⌋:</p>
+<div class="eq">P<sub>forge</sub>(n) = P[ Binomial(n, 1/4) ≤ ⌊0.11 n⌋ ] = Σ<sub><i>k</i>=0</sub><sup>⌊0.11<i>n</i>⌋</sup> C(n, k) (1/4)<sup>k</sup> (3/4)<sup>n−k</sup><span class="no">(3)</span></div>
+<p>For <i>n</i> = 64 this gives 4.3×10<sup>−3</sup>, consistent with the measurement; the naive figure was wrong by five orders of magnitude. Equation (3) gives 5.7×10<sup>−5</sup> for <i>n</i> = 128, 1.35×10<sup>−8</sup> for <i>n</i> = 256 and 1.05×10<sup>−15</sup> for <i>n</i> = 512. We changed the default to <i>n</i> = 256. Figure 9 in Section 11.3 compares the bound with 2000 simulated forgeries at each of eight sizes. We report this episode because it is the central methodological point of the paper: <b>a simulation is valuable precisely because it can contradict the designer</b>, and here it did.</p>
+
+<h3>9.5&nbsp;&nbsp;What is new, and what is not</h3>
+<p>Conjugate coding, no-cloning, the 3/4 counterfeiting bound and the 11% threshold are established results [4, 5, 10, 13]. To our knowledge, the following are new in this application: (i) binding a private-key quantum seal to a DLP redaction placeholder; (ii) graded, noise-tolerant verdicts that separate channel degradation from tampering; (iii) rotation on every redemption together with record deletion before measurement; and (iv) the explicit noise-tolerance/security trade-off of Equation (3) as the parameter rule. We do not claim a proof against general entangling, adaptive attacks; that analysis would follow [13] and is future work.</p>
+
+<h2>10&nbsp;&nbsp;Path to real hardware</h2>
+<p>A quantum PhD reviewer of an earlier version of this work made the decisive criticism: <i>simulation alone proves nothing about physics</i>. We agree. What simulation does prove is that the protocol logic, parameters and verdict rules are correct <i>if</i> the device behaves as quantum mechanics says. The step that remains is to run the same circuits on a real device. We engineered that step so that it needs no rewriting.</p>
+
+<h3>10.1&nbsp;&nbsp;OpenQASM export and round-trip verification</h3>
+<p>Every protocol can be exported as OpenQASM 2.0 [16] and OpenQASM 3 [15], the circuit formats accepted by public cloud quantum services. To guard against export bugs, QShield parses each exported file back with its own reader, executes it on the engine and compares the outcome distribution with the native run. For the deterministic Q-SEAL verification circuit (an honest 8-qubit seal measured in the right bases), the round trip returned the expected bitstring in 100% of shots in both versions. Appendix A lists the CHSH circuit; Table 4 summarises the exported set.</p>
+
+<div class="tcap"><b>Table 4.</b> Exported circuits (E7). Each exists in OpenQASM 2 and 3; all 14 files parse and execute.</div>
+<table>
+<thead><tr><th>Protocol</th><th>Circuit</th><th class="n">Qubits</th><th class="n">Gates</th><th>Round-trip check</th></tr></thead>
+<tbody>
+<tr><td>Bell</td><td>Bell pair</td><td class="n">2</td><td class="n">4</td><td>2 outcomes (00, 11)</td></tr>
+<tr><td>CHSH</td><td>4 settings (a/a′ × b/b′)</td><td class="n">2</td><td class="n">6–7</td><td>4 outcomes each</td></tr>
+<tr><td>BB84</td><td>8-photon batch</td><td class="n">8</td><td class="n">22</td><td>sifted bits agree</td></tr>
+<tr><td>Q-SEAL</td><td>verify 8-qubit seal</td><td class="n">8</td><td class="n">19</td><td>00101101 in 100% of shots</td></tr>
+</tbody>
+</table>
+
+<h3>10.2&nbsp;&nbsp;Run kit and native gates</h3>
+<p>The console's <i>Real hardware</i> section produces a run kit: the four CHSH circuits, a script for IBM Quantum (Qiskit Runtime) and one for Amazon Braket, and step-by-step instructions. Hardware executes a small native gate set; superconducting devices typically use {<i>R<sub>z</sub></i>, √<i>X</i>, CNOT or ECR}. In a dry run with Qiskit's generic 5-qubit backend model, our circuits transpiled to {rz, sx, cx} and reproduced S ≈ 2.8, which confirms that nothing in them depends on our engine's gate set. The run kit is behind an access-request process (Section 12.3), because it is the part of the project most open to misuse as "proof" by people who have not run it.</p>
+
+<h3>10.3&nbsp;&nbsp;From counts to a verdict</h3>
+<p>After a hardware run, the user pastes the counts for each setting into the console. QShield computes each correlator as <i>E</i> = (<i>N</i><sub>00</sub> + <i>N</i><sub>11</sub> − <i>N</i><sub>01</sub> − <i>N</i><sub>10</sub>)/<i>N</i>, combines them with Equation (1), and reports S with a binomial standard error. S &gt; 2 by several standard errors demonstrates entanglement on that device with circuits from this project. Given our noise sweep (Section 11.1), current devices with two-qubit error below about 8% should show S between 2.2 and 2.8.</p>
+
+<h3>10.4&nbsp;&nbsp;Roadmap</h3>
+<p>We see seven steps from simulation to deployment: (1) logic validated in simulation (done); (2) noise-aware simulation with literature-level parameters (done); (3) OpenQASM export with round trip (done); (4) CHSH on public hardware; (5) BB84 over a real QKD link between two devices; (6) Q-SEAL with seals held in quantum memory, which requires coherence times far beyond today's typical values for storage over hours; and (7) an integrated product where the vault's key and seals are physical. Step 6 is the hard one. A near-term variant uses the seal as a one-shot <i>transmission</i> check, as in BB84, instead of long-term storage.</p>
+
+<h2>11&nbsp;&nbsp;Evaluation</h2>
+<p>All experiments are produced by one script (<code>docs/paper/experiments.py</code>), run with Python 3.13.1 on a consumer Windows laptop on 24 December 2026. Results are written to <code>results.json</code>, and every figure is drawn from that file. Repeated runs give slightly different values because the engine samples measurement outcomes; the conclusions do not change.</p>
+
+<h3>11.1&nbsp;&nbsp;Bell test (E2)</h3>
+<p><b>Convergence.</b> We ran CHSH eight times at each of seven shot counts (50 to 5000 shots per setting). Figure 6 shows the mean and the spread. With 50 shots, individual runs range from 2.20 to 3.12, and values above 2√2 occur because of sampling noise. At 5000 shots the mean is 2.825 with a standard deviation of 0.021, within 0.2 standard deviations of Tsirelson's bound, and every run exceeds the classical limit of 2 by more than 37 standard deviations.</p>
+
+<figure>
+<img src="figs/fig_chsh_convergence.svg" alt="CHSH convergence" style="max-width:84%">
+<figcaption><b>Figure 6.</b> CHSH value S against shots per setting (8 runs each). The band shows the minimum and maximum; the dashed lines mark the classical limit 2 and Tsirelson's bound 2√2. Sampling noise falls as 1/√shots.</figcaption>
+</figure>
+
+<p><b>Noise.</b> With the three profiles of Table 2 (10 runs of 2000 shots each), S is 2.849 ± 0.022 (ideal), 2.733 ± 0.029 (trapped-ion) and 2.538 ± 0.045 (superconducting). A sweep of the two-qubit error <i>p</i><sub>2</sub> (5 runs of 1500 shots each) shows S falling smoothly: 2.730 at 1%, 2.470 at 4%, 2.222 at 8% and 2.036 at 10%, crossing the classical limit between 10% (2.04) and 15% (1.74). Figure 7 shows both. The practical reading is that a hardware CHSH test is meaningful only on devices with two-qubit error comfortably below 10%, which today's commercial processors meet.</p>
+
+<figure>
+<img src="figs/fig_chsh_noise.svg" alt="CHSH under noise" style="max-width:92%">
+<figcaption><b>Figure 7.</b> Left: S for the three noise profiles (mean ± one standard deviation). Right: S against two-qubit depolarising probability <i>p</i><sub>2</sub>; the violation is lost between 10% and 15%.</figcaption>
+</figure>
+
+<h3>11.2&nbsp;&nbsp;BB84 (E3)</h3>
+<p><b>Eavesdropper detection.</b> We ran 150 key exchanges of 1024 qubits in each of three conditions (Figure 8, left). On a clean channel the QBER was 0 in every run. With 3% channel noise it averaged 1.38% (maximum 4.10%) and no run aborted. With an intercept-resend eavesdropper it averaged 25.1% (minimum 16.5%, maximum 36.5%) and <b>all 150 runs aborted</b>. The lowest eavesdropper QBER is still 5.5 points above the 11% threshold.</p>
+<p><b>Noise robustness.</b> Sweeping channel noise from 0 to 15% (20 runs per point, Figure 8, right), honest runs stayed below the threshold up to 12% noise (QBER 5.8%); at 15% noise (QBER 7.6%) one run in twenty aborted. With an eavesdropper, every run at every noise level aborted. The two populations never overlap in our data.</p>
+
+<figure>
+<img src="figs/fig_bb84_qber.svg" alt="BB84 QBER" style="max-width:94%">
+<figcaption><b>Figure 8.</b> Left: distribution of QBER over 150 runs per condition; the dotted line is the 11% abort threshold. Right: mean QBER against channel noise, with and without an eavesdropper (20 runs per point).</figcaption>
+</figure>
+
+<p><b>Key size and time.</b> Table 5 shows that sifting keeps about half of the qubits, as theory predicts, and that time grows linearly at about 5 ms per 1000 qubits. A 2048-qubit exchange yields 786 usable bits, more than three times the 256 needed for an AES-256 key.</p>
+
+<div class="tcap"><b>Table 5.</b> BB84 key yield and time (mean of 5 runs).</div>
+<table>
+<thead><tr><th class="n">Qubits sent</th><th class="n">Sifted bits</th><th class="n">Bits after sampling</th><th class="n">Time (ms)</th></tr></thead>
+<tbody>
+<tr><td class="n">1024</td><td class="n">510</td><td class="n">383</td><td class="n">5.0</td></tr>
+<tr><td class="n">2048</td><td class="n">1047</td><td class="n">786</td><td class="n">10.3</td></tr>
+<tr><td class="n">4096</td><td class="n">2060</td><td class="n">1546</td><td class="n">21.6</td></tr>
+<tr><td class="n">8192</td><td class="n">4102</td><td class="n">3077</td><td class="n">44.4</td></tr>
+</tbody>
+</table>
+
+<h3>11.3&nbsp;&nbsp;Q-SEAL (E4)</h3>
+<p><b>Forgery.</b> For eight seal sizes from 8 to 128 qubits we simulated 2000 forgeries each (Figure 9, left). The measured acceptance closely follows Equation (3): 9.2% against 10.0% at <i>n</i> = 8, 2.7% against 2.5% at <i>n</i> = 32, 0.30% against 0.43% at <i>n</i> = 64, and zero accepted out of 2000 at <i>n</i> = 96 and 128, where the bound predicts 2.9×10<sup>−4</sup> and 5.7×10<sup>−5</sup>. The naive zero-tolerance curve (3/4)<sup><i>n</i></sup> lies far below the measurements from <i>n</i> = 16 onwards, which is the discrepancy described in Section 9.4.</p>
+<p><b>Honest seals under noise.</b> With 300 honest 256-qubit seals per noise level (Figure 9, right), acceptance (INTACT or NOISY) was 100% up to 12% channel noise and 98% at 15%. The INTACT share falls quickly, from 95% at 2% noise to 60% at 4% and 19% at 6%; above that, honest seals are accepted as NOISY, which is exactly what the graded verdict is for: the secret is released, and the operator is told that the channel has degraded.</p>
+<p><b>End-to-end attacks.</b> In 200 trials at <i>n</i> = 256 with 1% channel noise, honest seals were accepted 100% of the time (also 100% over the noisy channel); seals that had been inspected were accepted 0% of the time; and both copies produced by the cloning attacker were rejected (0%), the second also because its record had already been consumed.</p>
+
+<figure>
+<img src="figs/fig_qseal.svg" alt="Q-SEAL forgery and noise" style="max-width:94%">
+<figcaption><b>Figure 9.</b> Left: forgery acceptance against seal size (2000 trials per point; log scale), compared with the binomial-tail bound of Equation (3) and the naive (3/4)<sup><i>n</i></sup>. Points at zero are drawn at the axis floor. Right: honest 256-qubit seals under channel noise: total acceptance and INTACT share (300 trials per point).</figcaption>
+</figure>
+
+<h3>11.4&nbsp;&nbsp;Prompt Shield detection (E5)</h3>
+<p><b>Corpus.</b> No public labelled corpus of AI prompts containing real secrets exists, for obvious reasons, and we would not use one if it did. We therefore generated a synthetic corpus: for each of the 23 kinds, 40 prompts built from ten templates (code snippets, log lines, configuration excerpts, chat questions, copied web text) with a freshly generated, format-valid value each time; card numbers pass Luhn, Aadhaar and PAN values follow their published structure, and tokens use correct prefixes and lengths. As negatives, 600 prompts built from twelve templates contain material that <i>resembles</i> sensitive data but is not: UUIDs, 40-hex commit hashes, 16-digit order numbers, environment-variable references, public IP addresses and version numbers, documentation links, base64 of harmless words, dates and room numbers.</p>
+<p><b>Results.</b> Every planted item of all 23 kinds was detected (920 of 920; Figure 10). Six of the 600 negatives (1.0%) were flagged, all as <code>card_number</code>: random 16-digit order numbers that happened to pass the Luhn check and start with a network digit. Since about one random 16-digit number in ten passes Luhn, prefix filtering and context are the only defences without a lookup service; we accept this cost, because sealing a harmless number only costs a placeholder, whereas missing a card number is a compliance incident.</p>
+
+<figure>
+<img src="figs/fig_shield_detection.svg" alt="Prompt Shield detection rates" style="max-width:86%">
+<figcaption><b>Figure 10.</b> Detection rate per kind on the synthetic corpus (40 prompts per kind), coloured by category. All kinds reached 100%. False positives on 600 look-alike negatives: 1.0%, all card-number.</figcaption>
+</figure>
+
+<div class="box"><b class="h">How to read the 100%</b>The generator and the detectors were written by the same author, and the generator follows the formats that the detectors look for. A perfect score on this corpus shows that the detectors implement their specification and that the specification covers these templates; it does <b>not</b> estimate recall on real employee prompts, which will contain formats and phrasings we did not anticipate. An independent, adversarially written test set is the most important evaluation still missing (Section 14), and the open challenge (Section 12.2) is one way to obtain it.</div>
+
+<h3>11.5&nbsp;&nbsp;Latency (E6)</h3>
+<p>Prompt Shield must be fast enough to run on every paste. Figure 11 shows median timings over five runs. Analysis (detection and scoring only, used for the live risk indicator as the user types) takes 1.3 ms for 1000 characters and 82 ms for 50,000 characters. The full secure transformation, including AES-GCM encryption and vault writes, takes 19 ms for 1000 characters and 127 ms for 50,000. A typical prompt of a few thousand characters is processed in about 20 ms, well below human perception thresholds.</p>
+
+<figure>
+<img src="figs/fig_latency.svg" alt="Latency" style="max-width:80%">
+<figcaption><b>Figure 11.</b> Prompt Shield latency against prompt length (median of 5 runs; consumer laptop, Python 3.13). Both stages grow roughly linearly; the secure stage carries a fixed cost of about 18 ms for vault I/O.</figcaption>
+</figure>
+
+<h3>11.6&nbsp;&nbsp;Summary of results</h3>
+<div class="tcap"><b>Table 6.</b> Headline results.</div>
+<table>
+<thead><tr><th>Claim</th><th>Evidence</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Engine is numerically correct</td><td>7 analytic identities</td><td>max error 4.4×10<sup>−16</sup></td></tr>
+<tr><td>Engine produces quantum correlations</td><td>CHSH, 5000 shots × 8</td><td>S = 2.825 ± 0.021</td></tr>
+<tr><td>Noise model behaves physically</td><td><i>p</i><sub>2</sub> sweep</td><td>violation lost at 10–15%</td></tr>
+<tr><td>BB84 catches intercept-resend</td><td>150 runs × 1024 qubits</td><td>150/150 aborted; QBER 25.1%</td></tr>
+<tr><td>BB84 tolerates honest noise</td><td>3% noise, 150 runs</td><td>0 false aborts; QBER 1.4%</td></tr>
+<tr><td>Q-SEAL bound is correct</td><td>2000 forgeries × 8 sizes</td><td>measured within sampling error</td></tr>
+<tr><td>Q-SEAL rejects attacks</td><td>200 trials, <i>n</i> = 256</td><td>inspect 0%, clone 0%, honest 100%</td></tr>
+<tr><td>Prompt Shield finds planted items</td><td>920 synthetic positives</td><td>100% (synthetic; see box)</td></tr>
+<tr><td>Prompt Shield rarely over-flags</td><td>600 look-alike negatives</td><td>1.0% false positives</td></tr>
+<tr><td>Fast enough for every paste</td><td>1k–50k characters</td><td>19–127 ms to secure</td></tr>
+</tbody>
+</table>
+
+<h2>12&nbsp;&nbsp;Security analysis</h2>
+<h3>12.1&nbsp;&nbsp;Can QShield be hacked?</h3>
+<p>Yes, in specific ways, and we list them so that users can decide what else they need. Table 7 summarises ten threats. The honest summary is: QShield is strong against accidental leakage and against copied-in attack text of known forms; it relies on standard, well-reviewed cryptography for data at rest; it is weak against malware on the device and against deliberately disguised secrets; and its quantum guarantees are real only on quantum hardware.</p>
+
+<div class="tcap"><b>Table 7.</b> Threats and QShield's position.</div>
+<table>
+<thead><tr><th>Threat</th><th>Status</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Accidental paste of a known secret format</td><td>Protected</td><td>detected and sealed before sending</td></tr>
+<tr><td>AI provider logs the prompt</td><td>Protected</td><td>provider sees only placeholders</td></tr>
+<tr><td>Stolen vault file</td><td>Protected</td><td>AES-256-GCM; key stored separately</td></tr>
+<tr><td>Company admin wants secret values</td><td>Protected</td><td>console receives metadata only</td></tr>
+<tr><td>Copied-in injection, known phrasing</td><td>Protected</td><td>cut out and replaced with a marker</td></tr>
+<tr><td>Novel or paraphrased injection</td><td>Partial</td><td>pattern detection is incomplete</td></tr>
+<tr><td>Unusual or custom secret formats</td><td>Partial</td><td>assignment rule catches many, not all</td></tr>
+<tr><td>Leaked placeholder redeemed later</td><td>Partial</td><td>vault access control; Q-SEAL needs hardware</td></tr>
+<tr><td>Malware on the employee's device</td><td>Not protected</td><td>can read screen, clipboard and key</td></tr>
+<tr><td>User disguises a secret on purpose</td><td>Not protected</td><td>outside the threat model</td></tr>
+</tbody>
+</table>
+
+<h3>12.2&nbsp;&nbsp;Open challenge</h3>
+<p>Claims of security deserve public testing. The console generates a challenge package: a leaked, sealed prompt plus the corresponding encrypted vault, in which one value is a flag. The key is destroyed after the package is built. Anyone who recovers the flag has broken either AES-256-GCM, our key handling or our sealing, and is invited to report how. A second, softer challenge invites people to submit prompts that leak a secret through Prompt Shield or carry an injection it misses; every successful submission becomes a regression test, which also builds the independent test set that Section 11.4 lacks.</p>
+
+<h3>12.3&nbsp;&nbsp;Controlled access to hardware material</h3>
+<p>The hardware run kit is released on request. A visitor submits their name, e-mail, organisation and a reason of at least 30 characters; the request is stored and e-mailed to the project owner. The owner approves or declines it in the console; approval generates a one-time code bound to the requester's e-mail (stored hashed, valid for 30 days), which unlocks the kit for that session. Requests and code attempts are rate-limited. The process is deliberately human: it lets the author see who intends to run the circuits and why, and it prevents results from being quoted by people who have not run them.</p>
+
+<h3>12.4&nbsp;&nbsp;Implementation hygiene</h3>
+<p>The server uses only the Python standard library for HTTP and storage, which keeps the dependency surface small. Static files are served from a whitelist; the paper route rejects path traversal; framing is limited to the same origin; responses carry a restrictive Content-Security-Policy; and actions that touch the local machine (opening folders, editing tool settings, installing git hooks) are disabled in the public demo. The automated test suite (54 tests) covers detection edge cases, vault round trips, workspace isolation, access-request flows and the demo's restrictions.</p>
+
+<h2>13&nbsp;&nbsp;Limitations and ethics</h2>
+<p><b>Simulation.</b> Every quantum result in this paper comes from a classical simulation. In simulation, a "qubit" is a pair of numbers that any process with memory access can read, so Q-SEAL and BB84 provide no physical security here. What the experiments show is that the protocols, parameters and decision rules behave as theory predicts. Physical claims await Section 10's hardware steps.</p>
+<p><b>Noise model.</b> Stochastic Pauli noise captures depolarisation and readout error but not amplitude damping, coherent over-rotation, crosstalk or leakage. Real devices will differ; the CHSH hardware test will show by how much.</p>
+<p><b>Synthetic corpus.</b> Detection results come from data we generated (Section 11.4). They establish that the detectors meet their specification, not their real-world recall. We also did not measure how often users accept or bypass the extension's interventions.</p>
+<p><b>Pattern-based injection detection.</b> Attackers can paraphrase, translate or encode instructions. Prompt Shield is one layer and should be combined with model-side defences and least-privilege tool access [26].</p>
+<p><b>Not peer-reviewed.</b> This is a preprint by an independent author. We have tried to report every result, including the error in our first bound, and to label every illustrative parameter as such.</p>
+<p><b>Ethics.</b> No real secrets or personal data were used; all values in the corpus and figures are synthetic, and sample names in screenshots are marked as samples. The company console is designed to support security, not surveillance: it reports counts and kinds, not content, and the rollout guide asks companies to tell employees what is monitored and why. The open challenge targets only the package that we publish, never a deployed system.</p>
+
+<h2>14&nbsp;&nbsp;Future work</h2>
+<ul>
+<li><b>Hardware CHSH.</b> Run the four exported circuits on a public cloud processor, import the counts, and report S with its error (roadmap step 4).</li>
+<li><b>Independent evaluation.</b> Build an adversarial test set from open-challenge submissions and red-team exercises; report recall and precision on it.</li>
+<li><b>Context-aware detection.</b> Add a small on-device classifier to reduce card-number false positives and catch paraphrased injections, while keeping the transparent rules as the explainable baseline.</li>
+<li><b>Post-quantum transport.</b> Protect agent-to-server traffic with a hybrid ML-KEM [23] key exchange, so that recorded metadata stays private against future quantum attackers.</li>
+<li><b>Entanglement-based keys.</b> Implement E91 [31] on the engine, using the existing CHSH machinery as its security test.</li>
+<li><b>Formal Q-SEAL analysis.</b> Extend the security argument to general entangling attacks following [13], and study a transmission-only variant that does not need long-lived quantum memory.</li>
+<li><b>User study.</b> Measure how often real employees would have leaked data, and whether appended requirements measurably improve the security of returned code.</li>
+</ul>
+
+<h2>15&nbsp;&nbsp;Conclusion</h2>
+<p>QShield addresses three problems that share one channel: secrets leaking into AI prompts, hostile instructions riding in copied text, and insecure code coming back. Prompt Shield handles all three before the prompt leaves the device, quickly and without sending anything to another service. The quantum layer is built from first principles on an engine whose every line can be read, and it is tested the way physics is tested: against analytic identities, against Bell's inequality, and against attacks. The most useful result was not a number but a correction: our own simulation showed that a published-looking bound was wrong by five orders of magnitude for our setting, and we fixed the design. The circuits are exported in the industry-standard format, so the next step, a Bell test on a real quantum processor, needs no new code. We invite readers to break the open challenge, to run the hardware kit, and to tell us where we are wrong.</p>
+
+<div class="newpage"></div>
+<h2>References</h2>
+<ol class="refs">
+<li>C. H. Bennett and G. Brassard. Quantum cryptography: Public key distribution and coin tossing. <i>Proc. IEEE International Conference on Computers, Systems and Signal Processing</i>, Bangalore, pp. 175–179, 1984.</li>
+<li>J. F. Clauser, M. A. Horne, A. Shimony and R. A. Holt. Proposed experiment to test local hidden-variable theories. <i>Physical Review Letters</i> 23(15):880–884, 1969.</li>
+<li>B. S. Cirel'son (Tsirelson). Quantum generalizations of Bell's inequality. <i>Letters in Mathematical Physics</i> 4(2):93–100, 1980.</li>
+<li>S. Wiesner. Conjugate coding. <i>ACM SIGACT News</i> 15(1):78–88, 1983.</li>
+<li>W. K. Wootters and W. H. Zurek. A single quantum cannot be cloned. <i>Nature</i> 299:802–803, 1982.</li>
+<li>D. Dieks. Communication by EPR devices. <i>Physics Letters A</i> 92(6):271–272, 1982.</li>
+<li>L. K. Grover. A fast quantum mechanical algorithm for database search. <i>Proc. 28th ACM Symposium on Theory of Computing</i>, pp. 212–219, 1996.</li>
+<li>P. W. Shor. Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer. <i>SIAM Journal on Computing</i> 26(5):1484–1509, 1997.</li>
+<li>M. A. Nielsen and I. L. Chuang. <i>Quantum Computation and Quantum Information</i>, 10th anniversary edition. Cambridge University Press, 2010.</li>
+<li>P. W. Shor and J. Preskill. Simple proof of security of the BB84 quantum key distribution protocol. <i>Physical Review Letters</i> 85(2):441–444, 2000.</li>
+<li>N. Gisin, G. Ribordy, W. Tittel and H. Zbinden. Quantum cryptography. <i>Reviews of Modern Physics</i> 74(1):145–195, 2002.</li>
+<li>V. Scarani, H. Bechmann-Pasquinucci, N. J. Cerf, M. Dušek, N. Lütkenhaus and M. Peev. The security of practical quantum key distribution. <i>Reviews of Modern Physics</i> 81(3):1301–1350, 2009.</li>
+<li>A. Molina, T. Vidick and J. Watrous. Optimal counterfeiting attacks and generalizations for Wiesner's quantum money. <i>Theory of Quantum Computation, Communication, and Cryptography (TQC 2012)</i>, LNCS 7582, pp. 45–64, 2013.</li>
+<li>B. Hensen et al. Loophole-free Bell inequality violation using electron spins separated by 1.3 kilometres. <i>Nature</i> 526:682–686, 2015.</li>
+<li>A. W. Cross, A. Javadi-Abhari, T. Alexander et al. OpenQASM 3: A broader and deeper quantum assembly language. <i>ACM Transactions on Quantum Computing</i> 3(3):12, 2022.</li>
+<li>A. W. Cross, L. S. Bishop, J. A. Smolin and J. M. Gambetta. Open quantum assembly language. arXiv:1707.03429, 2017.</li>
+<li>F. Perez and I. Ribeiro. Ignore previous prompt: Attack techniques for language models. <i>NeurIPS ML Safety Workshop</i>, arXiv:2211.09527, 2022.</li>
+<li>K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz and M. Fritz. Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. <i>Proc. 16th ACM Workshop on Artificial Intelligence and Security (AISec)</i>, 2023.</li>
+<li>H. Pearce, B. Ahmad, B. Tan, B. Dolan-Gavitt and R. Karri. Asleep at the keyboard? Assessing the security of GitHub Copilot's code contributions. <i>IEEE Symposium on Security and Privacy</i>, 2022.</li>
+<li>N. Carlini, F. Tramèr, E. Wallace et al. Extracting training data from large language models. <i>30th USENIX Security Symposium</i>, 2021.</li>
+<li>N. Boucher and R. Anderson. Trojan Source: Invisible vulnerabilities. <i>32nd USENIX Security Symposium</i>, 2023.</li>
+<li>National Institute of Standards and Technology. <i>FIPS 197: Advanced Encryption Standard (AES)</i>, 2001 (updated 2023).</li>
+<li>National Institute of Standards and Technology. <i>FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard</i>, 2024.</li>
+<li>M. Dworkin. <i>NIST SP 800-38D: Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</i>, 2007.</li>
+<li>C. Percival and S. Josefsson. <i>RFC 7914: The scrypt Password-Based Key Derivation Function</i>. IETF, 2016.</li>
+<li>OWASP Foundation. <i>OWASP Top 10 for Large Language Model Applications</i>, 2025 edition.</li>
+<li>N. Perry, M. Srivastava, D. Kumar and D. Boneh. Do users write more insecure code with AI assistants? <i>Proc. ACM CCS</i>, 2023.</li>
+<li>M. Meli, M. R. McNiece and B. Reaves. How bad can it git? Characterizing secret leakage in public GitHub repositories. <i>Network and Distributed System Security Symposium (NDSS)</i>, 2019.</li>
+<li>S. Aaronson and P. Christiano. Quantum money from hidden subspaces. <i>Proc. 44th ACM Symposium on Theory of Computing</i>, pp. 41–60, 2012.</li>
+<li>A. Biryukov, D. Dinu, D. Khovratovich and S. Josefsson. <i>RFC 9106: Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications</i>. IRTF, 2021.</li>
+<li>A. K. Ekert. Quantum cryptography based on Bell's theorem. <i>Physical Review Letters</i> 67(6):661–663, 1991.</li>
+<li>J. Preskill. Quantum computing in the NISQ era and beyond. <i>Quantum</i> 2:79, 2018.</li>
+<li>A. Javadi-Abhari et al. Quantum computing with Qiskit. arXiv:2405.08810, 2024.</li>
+</ol>
+
+<h2>Appendix A&nbsp;&nbsp;Exported CHSH circuit (OpenQASM 3)</h2>
+<p>Setting (<i>a′</i>, <i>b</i>): Alice measures at π/2, Bob at π/4. The <i>R<sub>y</sub></i>(−θ) rotation before a computational-basis measurement is equivalent to measuring along angle θ in the X–Z plane.</p>
+<pre>OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+bit[2] c;
+h q[0];
+cx q[0], q[1];          // (|00> + |11>) / sqrt(2)
+ry(-pi/2) q[0];         // Alice: setting a'
+ry(-pi/4) q[1];         // Bob:   setting b
+c[0] = measure q[0];
+c[1] = measure q[1];</pre>
+<p>The same circuit in OpenQASM 2.0 uses <code>qreg q[2]; creg c[2];</code> and <code>measure q[0] -&gt; c[0];</code>. All four settings, the Bell pair, a BB84 batch and the Q-SEAL verification circuit are produced by the console's <i>Circuits &amp; OpenQASM</i> tab.</p>
+
+<h2>Appendix B&nbsp;&nbsp;Detector catalogue</h2>
+<div class="tcap"><b>Table B1.</b> The 23 kinds detected by Prompt Shield.</div>
+<table>
+<thead><tr><th>Category</th><th>Kinds</th></tr></thead>
+<tbody>
+<tr><td>Secret (11)</td><td>aws_access_key, github_token, openai_key, anthropic_key, stripe_key, google_api_key, slack_token, jwt, private_key, url_password, assigned_secret</td></tr>
+<tr><td>Personal (7)</td><td>email, phone, card_number (Luhn + network prefix), aadhaar, pan, private_ip, internal_host</td></tr>
+<tr><td>Attack (5)</td><td>prompt_injection, jailbreak, data_exfiltration, dangerous_command, encoded_payload</td></tr>
+<tr><td>Hidden (1)</td><td>invisible_character (zero-width, bidirectional controls, BOM, soft hyphen)</td></tr>
+</tbody>
+</table>
+<p class="small">The evaluation corpus covers 23 kinds: all of the above except encoded_payload, whose templates overlap with dangerous_command; it is covered by unit tests instead.</p>
+
+<h2>Appendix C&nbsp;&nbsp;Reproducibility</h2>
+<pre># everything below runs offline on a normal laptop
+python guard.py quantum        # superposition and entanglement demo
+python guard.py chsh           # Bell test on the engine (S near 2.83)
+python guard.py bb84 --eve     # key exchange with an eavesdropper
+python guard.py qseal          # Q-SEAL attack experiment
+python -m unittest discover -s tests -t .      # 54 tests
+py -3.13 docs/paper/experiments.py             # all paper results and figures
+                                               # (needs numpy, matplotlib)</pre>
+<p>The experiment script writes <code>docs/paper/results.json</code> and the SVG figures used in this paper. Because outcomes are sampled, numbers vary slightly between runs; Table 6's conclusions are stable across runs.</p>
+
+<h2>Appendix D&nbsp;&nbsp;Raw data for selected figures</h2>
+<div class="tcap"><b>Table D1.</b> CHSH convergence (Figure 6), 8 runs per row.</div>
+<table>
+<thead><tr><th class="n">Shots</th><th class="n">Mean S</th><th class="n">SD</th><th class="n">Min</th><th class="n">Max</th></tr></thead>
+<tbody>
+<tr><td class="n">50</td><td class="n">2.840</td><td class="n">0.303</td><td class="n">2.200</td><td class="n">3.120</td></tr>
+<tr><td class="n">100</td><td class="n">2.800</td><td class="n">0.141</td><td class="n">2.620</td><td class="n">3.040</td></tr>
+<tr><td class="n">200</td><td class="n">2.909</td><td class="n">0.080</td><td class="n">2.790</td><td class="n">2.990</td></tr>
+<tr><td class="n">500</td><td class="n">2.835</td><td class="n">0.067</td><td class="n">2.740</td><td class="n">2.928</td></tr>
+<tr><td class="n">1000</td><td class="n">2.847</td><td class="n">0.057</td><td class="n">2.766</td><td class="n">2.930</td></tr>
+<tr><td class="n">2000</td><td class="n">2.843</td><td class="n">0.025</td><td class="n">2.786</td><td class="n">2.868</td></tr>
+<tr><td class="n">5000</td><td class="n">2.825</td><td class="n">0.021</td><td class="n">2.800</td><td class="n">2.865</td></tr>
+</tbody>
+</table>
+
+<div class="tcap"><b>Table D2.</b> Q-SEAL forgery acceptance (Figure 9, left), 2000 trials per row.</div>
+<table>
+<thead><tr><th class="n">n</th><th class="n">Accepted</th><th class="n">Measured rate</th><th class="n">Bound, Eq. (3)</th><th class="n">Naive (3/4)<sup>n</sup></th></tr></thead>
+<tbody>
+<tr><td class="n">8</td><td class="n">183</td><td class="n">0.0915</td><td class="n">0.1001</td><td class="n">0.1001</td></tr>
+<tr><td class="n">16</td><td class="n">133</td><td class="n">0.0665</td><td class="n">0.0635</td><td class="n">0.0100</td></tr>
+<tr><td class="n">24</td><td class="n">78</td><td class="n">0.0390</td><td class="n">0.0398</td><td class="n">0.0010</td></tr>
+<tr><td class="n">32</td><td class="n">54</td><td class="n">0.0270</td><td class="n">0.0252</td><td class="n">1.0×10<sup>−4</sup></td></tr>
+<tr><td class="n">48</td><td class="n">24</td><td class="n">0.0120</td><td class="n">0.0103</td><td class="n">1.0×10<sup>−6</sup></td></tr>
+<tr><td class="n">64</td><td class="n">6</td><td class="n">0.0030</td><td class="n">0.0043</td><td class="n">1.0×10<sup>−8</sup></td></tr>
+<tr><td class="n">96</td><td class="n">0</td><td class="n">0</td><td class="n">2.9×10<sup>−4</sup></td><td class="n">1.0×10<sup>−12</sup></td></tr>
+<tr><td class="n">128</td><td class="n">0</td><td class="n">0</td><td class="n">5.7×10<sup>−5</sup></td><td class="n">1.0×10<sup>−16</sup></td></tr>
+</tbody>
+</table>
+
+<div class="tcap"><b>Table D3.</b> Honest 256-qubit seals under channel noise (Figure 9, right), 300 trials per row.</div>
+<table>
+<thead><tr><th class="n">Noise</th><th class="n">0%</th><th class="n">1%</th><th class="n">2%</th><th class="n">4%</th><th class="n">6%</th><th class="n">8%</th><th class="n">10%</th><th class="n">12%</th><th class="n">15%</th></tr></thead>
+<tbody>
+<tr><td>Accepted</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">100</td><td class="n">98</td></tr>
+<tr><td>INTACT</td><td class="n">100</td><td class="n">100</td><td class="n">95</td><td class="n">60</td><td class="n">19</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+</tbody>
+</table>
+
+<h2>Appendix E&nbsp;&nbsp;Glossary for non-specialist readers</h2>
+<table style="width:100%">
+<thead><tr><th style="width:24%">Term</th><th>Meaning in this paper</th></tr></thead>
+<tbody>
+<tr><td>Qubit</td><td>The quantum version of a bit. Until it is measured it can be in a combination (superposition) of 0 and 1; measuring it gives 0 or 1 at random, with probabilities set by its state.</td></tr>
+<tr><td>Gate</td><td>An operation on qubits, written as a small matrix. Gates are the instructions of a quantum program.</td></tr>
+<tr><td><i>X</i> gate</td><td>The quantum NOT: turns |0⟩ into |1⟩ and back. On the Bloch sphere, a half-turn around the <i>x</i> axis.</td></tr>
+<tr><td><i>Y</i> gate</td><td>A half-turn around the <i>y</i> axis: flips the bit and also changes the phase.</td></tr>
+<tr><td><i>Z</i> gate</td><td>A half-turn around the <i>z</i> axis: leaves 0 and 1 alone but flips the sign (phase) of the 1 part.</td></tr>
+<tr><td><i>H</i> (Hadamard)</td><td>Creates an equal superposition: |0⟩ becomes |+⟩, which measures as 0 or 1 with 50% each. Used to switch between the two BB84 bases.</td></tr>
+<tr><td><i>S</i>, <i>T</i></td><td>Quarter-turn and eighth-turn around the <i>z</i> axis (phase gates).</td></tr>
+<tr><td>CNOT</td><td>Two-qubit gate: flips the second qubit if the first is 1. With <i>H</i>, it creates entanglement.</td></tr>
+<tr><td>Entanglement</td><td>A link between qubits whose measurement results are correlated more strongly than any classical system allows; the CHSH test measures this.</td></tr>
+<tr><td>Basis</td><td>The "direction" in which a qubit is prepared or measured. BB84 and Q-SEAL use two: rectilinear (+) and diagonal (×).</td></tr>
+<tr><td>QBER</td><td>Quantum bit error rate: the share of compared bits on which sender and receiver disagree. Above 11% means abort.</td></tr>
+<tr><td>Shots</td><td>The number of times a circuit is run and measured to estimate probabilities.</td></tr>
+<tr><td>Noise, depolarising</td><td>Random errors that real hardware adds; modelled here as random <i>X</i>, <i>Y</i> or <i>Z</i> errors after gates.</td></tr>
+<tr><td>OpenQASM</td><td>A standard text format for quantum circuits, accepted by cloud quantum computers.</td></tr>
+<tr><td>Placeholder</td><td>The token, such as <code>[QS_SECRET:aws_access_key:…]</code>, that replaces a secret in the prompt sent to the AI.</td></tr>
+<tr><td>Simulation</td><td>Running the mathematics of quantum mechanics on a normal computer. It proves logic, not physics.</td></tr>
+</tbody>
+</table>
+
+<p class="small" style="margin-top:8mm; text-align:center">© 2026 Prattipati Soma Naga Kiran. Correspondence: kiranprattipati2006@gmail.com.</p>
+</body>
+</html>

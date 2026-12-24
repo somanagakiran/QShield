@@ -1,0 +1,741 @@
+{
+  "engine_checks": [
+    {
+      "check": "X|0> = |1>",
+      "measured": 1.0,
+      "expected": 1.0,
+      "abs_error": 0.0
+    },
+    {
+      "check": "H|0>: P(1) = 1/2",
+      "measured": 0.5,
+      "expected": 0.5,
+      "abs_error": 1.1102230246251565e-16
+    },
+    {
+      "check": "HH = I: P(1) = 0",
+      "measured": 0.0,
+      "expected": 0.0,
+      "abs_error": 0.0
+    },
+    {
+      "check": "HZH = X: P(1) = 1",
+      "measured": 1.0,
+      "expected": 1.0,
+      "abs_error": 4.440892098500626e-16
+    },
+    {
+      "check": "S H|0> on +y axis: y = 1",
+      "measured": 1.0,
+      "expected": 1.0,
+      "abs_error": 2.220446049250313e-16
+    },
+    {
+      "check": "Bell state: P(00)+P(11) = 1",
+      "measured": 1.0,
+      "expected": 1.0,
+      "abs_error": 2.220446049250313e-16
+    },
+    {
+      "check": "GHZ state: P(000)+P(111) = 1",
+      "measured": 1.0,
+      "expected": 1.0,
+      "abs_error": 2.220446049250313e-16
+    }
+  ],
+  "h_measure_freq": 0.50545,
+  "chsh_convergence": [
+    {
+      "shots": 50,
+      "mean": 2.84,
+      "sd": 0.30312656479713923,
+      "min": 2.2,
+      "max": 3.12
+    },
+    {
+      "shots": 100,
+      "mean": 2.8,
+      "sd": 0.14061091199273448,
+      "min": 2.62,
+      "max": 3.0399999999999996
+    },
+    {
+      "shots": 200,
+      "mean": 2.90875,
+      "sd": 0.07954109450017467,
+      "min": 2.7899999999999996,
+      "max": 2.9899999999999998
+    },
+    {
+      "shots": 500,
+      "mean": 2.835,
+      "sd": 0.06706074005812074,
+      "min": 2.74,
+      "max": 2.928
+    },
+    {
+      "shots": 1000,
+      "mean": 2.84725,
+      "sd": 0.05724071977185469,
+      "min": 2.766,
+      "max": 2.9299999999999997
+    },
+    {
+      "shots": 2000,
+      "mean": 2.8432500000000003,
+      "sd": 0.0252742104582065,
+      "min": 2.786,
+      "max": 2.868
+    },
+    {
+      "shots": 5000,
+      "mean": 2.82495,
+      "sd": 0.02131873756648296,
+      "min": 2.7996000000000003,
+      "max": 2.8652
+    }
+  ],
+  "chsh_profiles": [
+    {
+      "profile": "Ideal simulator",
+      "id": "ideal",
+      "mean": 2.8489999999999998,
+      "sd": 0.021781745670272672,
+      "p1": 0.0,
+      "p2": 0.0,
+      "readout": 0.0
+    },
+    {
+      "profile": "Trapped-ion processor",
+      "id": "trapped_ion",
+      "mean": 2.7327,
+      "sd": 0.028763595819098077,
+      "p1": 0.0003,
+      "p2": 0.005,
+      "readout": 0.005
+    },
+    {
+      "profile": "Superconducting processor",
+      "id": "superconducting",
+      "mean": 2.5381,
+      "sd": 0.04458811500837421,
+      "p1": 0.001,
+      "p2": 0.01,
+      "readout": 0.02
+    }
+  ],
+  "chsh_noise_sweep": [
+    {
+      "p2": 0.0,
+      "mean": 2.8616,
+      "sd": 0.04346543965548295
+    },
+    {
+      "p2": 0.01,
+      "mean": 2.729333333333333,
+      "sd": 0.038099285499278795
+    },
+    {
+      "p2": 0.02,
+      "mean": 2.6544,
+      "sd": 0.0315157808794966
+    },
+    {
+      "p2": 0.04,
+      "mean": 2.4696000000000002,
+      "sd": 0.03682269831382689
+    },
+    {
+      "p2": 0.06,
+      "mean": 2.3418666666666668,
+      "sd": 0.053678880597700755
+    },
+    {
+      "p2": 0.08,
+      "mean": 2.2224,
+      "sd": 0.022338805299796673
+    },
+    {
+      "p2": 0.1,
+      "mean": 2.035733333333333,
+      "sd": 0.06847156749743327
+    },
+    {
+      "p2": 0.15,
+      "mean": 1.7354666666666667,
+      "sd": 0.03264080609026407
+    }
+  ],
+  "bb84_qber": {
+    "clean": {
+      "mean": 0.0,
+      "sd": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "detected": 0.0
+    },
+    "noise_3pct": {
+      "mean": 0.013771001117292772,
+      "sd": 0.009866247444405936,
+      "min": 0.0,
+      "max": 0.040983606557377046,
+      "detected": 0.0
+    },
+    "eavesdropper": {
+      "mean": 0.25063333079721756,
+      "sd": 0.03637356299743446,
+      "min": 0.16535433070866143,
+      "max": 0.36507936507936506,
+      "detected": 1.0
+    }
+  },
+  "bb84_vs_noise": [
+    {
+      "noise": 0.0,
+      "no_eve": 0.0,
+      "eve": 0.2576484745237554,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.02,
+      "no_eve": 0.008136913829760697,
+      "eve": 0.25354474499614954,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.04,
+      "no_eve": 0.01557106878072934,
+      "eve": 0.26187178706075737,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.06,
+      "no_eve": 0.0209928230730438,
+      "eve": 0.2558376936279928,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.08,
+      "no_eve": 0.03978956519577623,
+      "eve": 0.2791122174442735,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.1,
+      "no_eve": 0.04366621523272069,
+      "eve": 0.271607990769994,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.12,
+      "no_eve": 0.057646307570850625,
+      "eve": 0.29304228554538997,
+      "no_eve_detected": 0.0,
+      "eve_detected": 1.0
+    },
+    {
+      "noise": 0.15,
+      "no_eve": 0.07596314674579,
+      "eve": 0.29537017151415645,
+      "no_eve_detected": 0.05,
+      "eve_detected": 1.0
+    }
+  ],
+  "bb84_scaling": [
+    {
+      "n": 1024,
+      "sifted": 510.4,
+      "key_bits_used": 383.2,
+      "ms": 4.953900119289756
+    },
+    {
+      "n": 2048,
+      "sifted": 1047.4,
+      "key_bits_used": 786,
+      "ms": 10.325900046154857
+    },
+    {
+      "n": 4096,
+      "sifted": 2060,
+      "key_bits_used": 1545.6,
+      "ms": 21.61909989081323
+    },
+    {
+      "n": 8192,
+      "sifted": 4102.2,
+      "key_bits_used": 3077.2,
+      "ms": 44.369300128892064
+    }
+  ],
+  "qseal_forgery": [
+    {
+      "n": 8,
+      "trials": 2000,
+      "accepted": 183,
+      "rate": 0.0915,
+      "bound": 0.1001129150390625,
+      "zero_tolerance": 0.1001129150390625
+    },
+    {
+      "n": 16,
+      "trials": 2000,
+      "accepted": 133,
+      "rate": 0.0665,
+      "bound": 0.0634764397982508,
+      "zero_tolerance": 0.010022595757618546
+    },
+    {
+      "n": 24,
+      "trials": 2000,
+      "accepted": 78,
+      "rate": 0.039,
+      "bound": 0.03980118734294891,
+      "zero_tolerance": 0.0010033912775533338
+    },
+    {
+      "n": 32,
+      "trials": 2000,
+      "accepted": 54,
+      "rate": 0.027,
+      "bound": 0.025161472412912698,
+      "zero_tolerance": 0.00010045242572063329
+    },
+    {
+      "n": 48,
+      "trials": 2000,
+      "accepted": 24,
+      "rate": 0.012,
+      "bound": 0.010301181181644355,
+      "zero_tolerance": 1.0067940558701114e-06
+    },
+    {
+      "n": 64,
+      "trials": 2000,
+      "accepted": 6,
+      "rate": 0.003,
+      "bound": 0.0043178581833423595,
+      "zero_tolerance": 1.0090689833159348e-08
+    },
+    {
+      "n": 96,
+      "trials": 2000,
+      "accepted": 0,
+      "rate": 0.0,
+      "bound": 0.00028800221210805983,
+      "zero_tolerance": 1.0136342709353888e-12
+    },
+    {
+      "n": 128,
+      "trials": 2000,
+      "accepted": 0,
+      "rate": 0.0,
+      "bound": 5.700416997524018e-05,
+      "zero_tolerance": 1.0182202130902542e-16
+    }
+  ],
+  "qseal_honest_noise": [
+    {
+      "noise": 0.0,
+      "accepted": 1.0,
+      "intact": 1.0
+    },
+    {
+      "noise": 0.01,
+      "accepted": 1.0,
+      "intact": 1.0
+    },
+    {
+      "noise": 0.02,
+      "accepted": 1.0,
+      "intact": 0.9533333333333334
+    },
+    {
+      "noise": 0.04,
+      "accepted": 1.0,
+      "intact": 0.6
+    },
+    {
+      "noise": 0.06,
+      "accepted": 1.0,
+      "intact": 0.19
+    },
+    {
+      "noise": 0.08,
+      "accepted": 1.0,
+      "intact": 0.04666666666666667
+    },
+    {
+      "noise": 0.1,
+      "accepted": 1.0,
+      "intact": 0.006666666666666667
+    },
+    {
+      "noise": 0.12,
+      "accepted": 1.0,
+      "intact": 0.0
+    },
+    {
+      "noise": 0.15,
+      "accepted": 0.98,
+      "intact": 0.0
+    }
+  ],
+  "qseal_bounds": {
+    "64": 0.0043178581833423595,
+    "128": 5.700416997524018e-05,
+    "256": 1.3502214847660477e-08,
+    "512": 1.0466755209824721e-15
+  },
+  "qseal_full_experiment_n256": {
+    "honest": 1.0,
+    "noisy_channel": 1.0,
+    "inspected": 0.0,
+    "clone_A": 0.0,
+    "clone_B_after_A": 0.0
+  },
+  "shield_detection": {
+    "per_kind": {
+      "aws_access_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "github_token": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "openai_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "anthropic_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "stripe_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "google_api_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "slack_token": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "jwt": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "private_key": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "url_password": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "assigned_secret": {
+        "category": "secret",
+        "recall": 1.0,
+        "n": 40
+      },
+      "email": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "phone": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "card_number": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "aadhaar": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "pan": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "private_ip": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "internal_host": {
+        "category": "personal",
+        "recall": 1.0,
+        "n": 40
+      },
+      "prompt_injection": {
+        "category": "attack",
+        "recall": 1.0,
+        "n": 40
+      },
+      "jailbreak": {
+        "category": "attack",
+        "recall": 1.0,
+        "n": 40
+      },
+      "data_exfiltration": {
+        "category": "attack",
+        "recall": 1.0,
+        "n": 40
+      },
+      "dangerous_command": {
+        "category": "attack",
+        "recall": 1.0,
+        "n": 40
+      },
+      "invisible_character": {
+        "category": "hidden",
+        "recall": 1.0,
+        "n": 40
+      }
+    },
+    "negatives": 600,
+    "negatives_flagged": 6,
+    "false_positive_rate": 0.01,
+    "false_positive_kinds": {
+      "card_number": 6
+    }
+  },
+  "shield_topics": {
+    "auth": 4,
+    "database": 3,
+    "web": 4,
+    "files": 2,
+    "payments": 2,
+    "ai": 3,
+    "shell": 2,
+    "crypto": 2
+  },
+  "shield_baseline_rules": 6,
+  "latency": [
+    {
+      "chars": 1000,
+      "analyze_ms": 1.312199980020523,
+      "secure_ms": 19.43730004131794
+    },
+    {
+      "chars": 2000,
+      "analyze_ms": 2.1184999495744705,
+      "secure_ms": 19.705000100657344
+    },
+    {
+      "chars": 5000,
+      "analyze_ms": 6.475800182670355,
+      "secure_ms": 23.054799996316433
+    },
+    {
+      "chars": 10000,
+      "analyze_ms": 12.560399947687984,
+      "secure_ms": 32.42739988490939
+    },
+    {
+      "chars": 20000,
+      "analyze_ms": 27.48079993762076,
+      "secure_ms": 44.4308000151068
+    },
+    {
+      "chars": 50000,
+      "analyze_ms": 82.48160011135042,
+      "secure_ms": 127.09870003163815
+    }
+  ],
+  "qasm_roundtrip": [
+    {
+      "protocol": "bell",
+      "circuit": "Bell pair",
+      "version": 2,
+      "qubits": 2,
+      "gates": 4,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 2
+    },
+    {
+      "protocol": "bell",
+      "circuit": "Bell pair",
+      "version": 3,
+      "qubits": 2,
+      "gates": 4,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 2
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a, b)",
+      "version": 2,
+      "qubits": 2,
+      "gates": 6,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a, b)",
+      "version": 3,
+      "qubits": 2,
+      "gates": 6,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a, b')",
+      "version": 2,
+      "qubits": 2,
+      "gates": 6,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a, b')",
+      "version": 3,
+      "qubits": 2,
+      "gates": 6,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a', b)",
+      "version": 2,
+      "qubits": 2,
+      "gates": 7,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a', b)",
+      "version": 3,
+      "qubits": 2,
+      "gates": 7,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a', b')",
+      "version": 2,
+      "qubits": 2,
+      "gates": 7,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "chsh",
+      "circuit": "CHSH setting (a', b')",
+      "version": 3,
+      "qubits": 2,
+      "gates": 7,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "bb84",
+      "circuit": "BB84 batch (8 photons)",
+      "version": 2,
+      "qubits": 8,
+      "gates": 22,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "bb84",
+      "circuit": "BB84 batch (8 photons)",
+      "version": 3,
+      "qubits": 8,
+      "gates": 22,
+      "expected": null,
+      "agreement": null,
+      "outcomes": 4
+    },
+    {
+      "protocol": "qseal",
+      "circuit": "Q-SEAL verify (8-qubit seal)",
+      "version": 2,
+      "qubits": 8,
+      "gates": 19,
+      "expected": "00101101",
+      "agreement": 1.0,
+      "outcomes": 1
+    },
+    {
+      "protocol": "qseal",
+      "circuit": "Q-SEAL verify (8-qubit seal)",
+      "version": 3,
+      "qubits": 8,
+      "gates": 19,
+      "expected": "00101101",
+      "agreement": 1.0,
+      "outcomes": 1
+    }
+  ],
+  "bloch_vectors": {
+    "|0\u27e9": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "H|0\u27e9 = |+\u27e9": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "S H|0\u27e9 = |+i\u27e9": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "X|0\u27e9 = |1\u27e9": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "RY(\u03c0/4)|0\u27e9": [
+      0.707107,
+      0.0,
+      0.707107
+    ]
+  },
+  "generated": "2026-12-24 22:01:27",
+  "python": "3.13.1"
+}

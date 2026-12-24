@@ -77,7 +77,9 @@ class TestHardwareArea(unittest.TestCase):
         return _post(f"{self.url}/api/local/hardware/{action}", body or {}, self.cookie)[0]
 
     def test_lock_flow_and_import(self):
-        self.assertEqual(self.hw("status"), {"password_set": False, "unlocked": False, "demo": False})
+        st = self.hw("status")
+        self.assertEqual((st["password_set"], st["unlocked"], st["demo"], st["owner"]), (False, False, False, True))
+        self.assertIn("@", st["owner_email"])
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.hw("runs")
         self.assertEqual(e.exception.code, 403)
@@ -100,6 +102,33 @@ class TestHardwareArea(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.hw("unlock", {"password": "wrong-password"})
         self.assertTrue(self.hw("unlock", {"password": "hardware-pw-1"})["unlocked"])
+
+    def test_research_paper_is_public_and_whitelisted(self):
+        import http.client
+        port = self.httpd.server_port
+
+        def get(path):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            c.request("GET", path)            # sent exactly as written, no URL normalising
+            r = c.getresponse()
+            body = r.read()
+            c.close()
+            return r.status, r.getheader("Content-Type", ""), r.getheader("Content-Security-Policy", ""), body
+
+        status, ctype, csp, body = get("/paper/paper.html")      # no login needed
+        self.assertEqual(status, 200)
+        self.assertTrue(ctype.startswith("text/html"))
+        self.assertIn("frame-ancestors 'self'", csp)
+        self.assertIn(b"PRATTIPATI SOMA NAGA KIRAN", body)
+        figs = re.findall(r'src="(figs/[^"]+)"', body.decode())
+        self.assertGreaterEqual(len(figs), 9)     # 9 image figures + 2 drawn inline
+        for f in set(figs):
+            self.assertEqual(get("/paper/" + f)[0], 200, f)
+        status, ctype, _, body = get("/paper/QShield-paper.pdf")
+        self.assertEqual((status, ctype, body[:5]), (200, "application/pdf", b"%PDF-"))
+        for bad in ("/paper/../server.py", "/paper/..%2Fserver.py", "/paper/figs/../../server.py",
+                    "/paper/console.html", "/paper/figs/x.js", "/paper/", "/paper/figs/missing_figure.svg"):
+            self.assertEqual(get(bad)[0], 404, bad)
 
 
 class TestPromptShield(unittest.TestCase):
@@ -207,6 +236,27 @@ class TestPublicDemo(unittest.TestCase):
         # signing out deletes the workspace
         _post(self.url + "/api/logout", {}, a)
         self.assertEqual(self.refused("/api/local/vault", {}, a), 401)
+
+    def test_hardware_access_request_flow(self):
+        hw = lambda action, body, cookie: _post(f"{self.url}/api/local/hardware/{action}", body, cookie)[0]
+        v = self.visitor()
+        # too short a reason is refused
+        self.assertEqual(self.refused("/api/local/hardware/request", {"name": "A", "email": "a@uni.edu", "reason": "pls"}, v), 400)
+        r = hw("request", {"name": "Asha Rao", "email": "asha@uni.edu", "org": "IIT",
+                           "reason": "Running the CHSH circuits on IBM hardware for my thesis on QKD."}, v)
+        self.assertTrue(r["ok"])
+        # visitors cannot review requests; the owner can
+        self.assertEqual(self.refused("/api/local/hardware/requests", {}, v), 403)
+        _, h = _post(self.url + "/api/login", {"password": "owner-pass-123"})
+        owner = h["Set-Cookie"].split(";")[0]
+        reqs = hw("requests", {}, owner)["requests"]
+        self.assertEqual(reqs[0]["email"], "asha@uni.edu")
+        d = hw("decide", {"id": reqs[0]["id"], "approve": True}, owner)
+        self.assertTrue(d["code"])
+        # wrong code fails, right code unlocks the kit for that visitor
+        self.assertEqual(self.refused("/api/local/hardware/code-unlock", {"email": "asha@uni.edu", "code": "000000-000000-000000"}, v), 403)
+        self.assertTrue(hw("code-unlock", {"email": "ASHA@uni.edu", "code": d["code"].lower()}, v)["unlocked"])
+        self.assertTrue(hw("status", {}, v)["unlocked"])
 
     def test_visitors_cannot_restore_each_others_secrets(self):
         a, b = self.visitor(), self.visitor()
