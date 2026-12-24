@@ -131,6 +131,75 @@ class TestHardwareArea(unittest.TestCase):
             self.assertEqual(get(bad)[0], 404, bad)
 
 
+class TestPasswordRecovery(unittest.TestCase):
+    """First run creates a password AND a one-time recovery key; 'Forgot password?' uses it."""
+
+    def setUp(self):
+        from qshield.server import App, Store, make_handler
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(Path(self.tmp.name) / "srv")
+        self.app = App(self.store, local=True)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.app))
+        self.url = f"http://127.0.0.1:{self.httpd.server_port}"
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.httpd.shutdown(); self.httpd.server_close(); self.tmp.cleanup()
+
+    def post(self, path, body, cookie=None):
+        try:
+            data, h = _post(self.url + path, body, cookie)
+            return 200, data, h
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, json.loads(e.read() or b"{}"), e.headers
+
+    def test_setup_forgot_and_reset(self):
+        code, info, _ = self.post("/api/setup", {"password": "password", "mode": "individual"})
+        self.assertEqual(code, 400)                                    # too easy to guess
+        self.assertFalse(self.store.initialized())
+        code, r, h = self.post("/api/setup", {"password": "my first pass 1", "mode": "individual"})
+        self.assertEqual(code, 200)
+        key = r["recovery_key"]
+        self.assertRegex(key, r"^QSR(-[A-Z2-9]{5}){5}$")
+        old_cookie = h["Set-Cookie"].split(";")[0]
+        self.assertNotIn(key.encode(), (Path(self.tmp.name) / "srv" / "server.db").read_bytes())  # only a hash
+        # forgot password: wrong key refused, right key (any case, no dashes) works and is used up
+        self.assertEqual(self.post("/api/recover", {"recovery_key": "QSR-AAAAA-AAAAA-AAAAA-AAAAA-AAAAA",
+                                                    "password": "brand new pass 2"})[0], 403)
+        self.assertEqual(self.post("/api/recover", {"recovery_key": key, "password": "1234"})[0], 400)
+        code, r2, _ = self.post("/api/recover", {"recovery_key": key.replace("-", "").lower(),
+                                                 "password": "brand new pass 2"})
+        self.assertEqual(code, 200)
+        self.assertNotEqual(r2["recovery_key"], key)
+        self.assertEqual(self.post("/api/recover", {"recovery_key": key, "password": "another pass 33"})[0], 403)
+        # old password and the old session no longer work; the new password does
+        self.assertEqual(self.post("/api/login", {"password": "my first pass 1"})[0], 401)
+        self.assertEqual(self.post("/api/mode", {"mode": "company"}, old_cookie)[0], 401)
+        code, _, h = self.post("/api/login", {"password": "brand new pass 2"})
+        self.assertEqual(code, 200)
+        cookie = h["Set-Cookie"].split(";")[0]
+        # signed in: make a fresh recovery key (needs the current password)
+        self.assertEqual(self.post("/api/recovery-key", {"password": "wrong"}, cookie)[0], 403)
+        code, r3, _ = self.post("/api/recovery-key", {"password": "brand new pass 2"}, cookie)
+        self.assertEqual(code, 200)
+        self.assertFalse(self.store.check_recovery(r2["recovery_key"]))
+        self.assertTrue(self.store.check_recovery(r3["recovery_key"]))
+
+    def test_command_line_reset(self):
+        import contextlib
+        import guard
+        self.store.init("original pass 1")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = guard.main(["password", "reset", "--data", str(self.store.home), "--password", "cli new pass 9"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.store.check_admin("cli new pass 9"))
+        self.assertFalse(self.store.check_admin("original pass 1"))
+        key = re.search(r"QSR(-[A-Z2-9]{5}){5}", out.getvalue()).group(0)
+        self.assertTrue(self.store.check_recovery(key))
+
+
 class TestPromptShield(unittest.TestCase):
     def setUp(self):
         from qshield.vault import Vault

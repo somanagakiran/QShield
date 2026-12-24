@@ -222,9 +222,41 @@ def cmd_server(args) -> int:
             return 1
         print(f"Dashboard set up in {home}")
         print(f"Employee enrollment code: {code}")
+        print(f"Recovery key (if you forget the password; shown only once): {store.new_recovery_key()}")
         print("Start it with:  python guard.py server run")
         return 0
     serve(home, args.host, args.port)
+    return 0
+
+
+def cmd_password(args) -> int:
+    """Forgot the console password AND the recovery key? Whoever can use this computer's
+    files can reset it here. The vault and the secrets in it are not touched."""
+    from qshield.server import Store, default_server_home
+    home = Path(args.data) if args.data else default_server_home()
+    store = Store(home)
+    if not store.initialized():
+        print(f"QShield is not set up yet at {home}. Start it with:  python guard.py app")
+        return 1
+    if args.action == "recovery-key":
+        print("New recovery key (the old one stops working):\n")
+        print("    " + store.new_recovery_key() + "\n")
+        print("Write it down or store it in a password manager. It is shown only once.")
+        return 0
+    pw = args.password or getpass.getpass("New console password (8+ characters): ")
+    if not args.password and getpass.getpass("Type it again: ") != pw:
+        print("The two passwords do not match. Nothing was changed.")
+        return 1
+    try:
+        store.force_password(pw)
+    except ValueError as e:
+        print(e)
+        return 1
+    key = store.new_recovery_key()
+    print("Password changed. Sign in with the new password (restart the app if it is open).\n")
+    print("Your new recovery key (the old one stops working):\n")
+    print("    " + key + "\n")
+    print("Write it down or store it in a password manager. It is shown only once.")
     return 0
 
 
@@ -358,6 +390,12 @@ def main(argv=None) -> int:
     s.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to allow other PCs")
     s.add_argument("--port", type=int, default=8800)
     s.set_defaults(func=cmd_server)
+
+    s = sub.add_parser("password", help="forgot the console password? reset it, or make a new recovery key")
+    s.add_argument("action", choices=["reset", "recovery-key"])
+    s.add_argument("--data", help="data folder (default ~/.qshield-server)")
+    s.add_argument("--password", help="new password (otherwise asked, hidden)")
+    s.set_defaults(func=cmd_password)
 
     s = sub.add_parser("agent", help="employee agent")
     s.add_argument("action", choices=["run", "enroll", "status", "flush", "autostart"])

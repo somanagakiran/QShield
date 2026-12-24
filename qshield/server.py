@@ -55,6 +55,27 @@ def _hash_password(password: str, salt: bytes) -> bytes:
     return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
 
 
+COMMON_PASSWORDS = {"password", "password1", "password123", "12345678", "123456789", "1234567890",
+                    "qwertyui", "qwerty123", "iloveyou", "admin123", "administrator", "welcome1",
+                    "letmein1", "qshield1", "qshield123", "abcd1234", "11111111", "00000000"}
+
+
+def check_password_strength(password: str) -> None:
+    """Raise ValueError with a plain-English reason if the password is too weak."""
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters.")
+    if len(password) > 200:
+        raise ValueError("Password is too long (200 characters at most).")
+    if password.lower() in COMMON_PASSWORDS or len(set(password)) < 4:
+        raise ValueError("That password is too easy to guess. Try a short sentence or mix words and numbers.")
+
+
+def _norm_recovery(key: str) -> str:
+    """Accept the recovery key with or without dashes, spaces or the QSR- prefix, any case."""
+    k = "".join(ch for ch in key.upper() if ch.isalnum())
+    return k[3:] if k.startswith("QSR") and len(k) == 28 else k
+
+
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -120,8 +141,7 @@ class Store:
                   (_hash_password(password, salt).hex(),))
 
     def init(self, admin_password: str) -> str:
-        if len(admin_password) < 8:
-            raise ValueError("Admin password must be at least 8 characters.")
+        check_password_strength(admin_password)
         self.home.mkdir(parents=True, exist_ok=True)
         code = _new_code()
         with self._lock, self.connect() as c:
@@ -132,13 +152,51 @@ class Store:
         return code
 
     def change_password(self, old: str, new: str) -> bool:
-        if len(new) < 8:
-            raise ValueError("New password must be at least 8 characters.")
+        check_password_strength(new)
         if not self.check_admin(old):
             return False
         with self._lock, self.connect() as c:
             self._set_password(c, new)
         return True
+
+    # ---- forgotten password: a one-time recovery key, shown once, stored only as a hash ----
+    def has_recovery(self) -> bool:
+        return self.initialized() and self.get("rec_hash") is not None
+
+    def new_recovery_key(self) -> str:
+        """Create (or replace) the recovery key. Only its scrypt hash is stored."""
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"          # no 0/O or 1/I mix-ups
+        raw = "".join(secrets.choice(alphabet) for _ in range(25))  # about 125 bits
+        key = "QSR-" + "-".join(raw[i:i + 5] for i in range(0, 25, 5))
+        salt = secrets.token_bytes(16)
+        with self._lock, self.connect() as c:
+            c.execute("INSERT OR REPLACE INTO config VALUES ('rec_salt', ?)", (salt.hex(),))
+            c.execute("INSERT OR REPLACE INTO config VALUES ('rec_hash', ?)",
+                      (_hash_password(_norm_recovery(key), salt).hex(),))
+        return key
+
+    def check_recovery(self, key: str) -> bool:
+        salt, stored = self.get("rec_salt"), self.get("rec_hash")
+        if not salt or not stored:
+            return False
+        got = _hash_password(_norm_recovery(key), bytes.fromhex(salt))
+        return hmac.compare_digest(got, bytes.fromhex(stored))
+
+    def reset_with_recovery(self, key: str, new_password: str) -> str | None:
+        """Set a new password with the recovery key. The key is used up: a new one is returned."""
+        check_password_strength(new_password)
+        if not self.check_recovery(key):
+            return None
+        with self._lock, self.connect() as c:
+            self._set_password(c, new_password)
+        return self.new_recovery_key()
+
+    def force_password(self, new_password: str) -> None:
+        """Reset from the command line by someone with access to this computer's files."""
+        check_password_strength(new_password)
+        with self._lock, self.connect() as c:
+            c.executescript(self.SCHEMA)
+            self._set_password(c, new_password)
 
     # ---- real-hardware area: separate password ----
     def hw_password_set(self) -> bool:
@@ -382,6 +440,13 @@ class App:
             ws = self.workspaces.pop(sid or "", None)
         if ws:
             ws.destroy()
+
+    def end_owner_sessions(self) -> None:
+        """After a password reset: sign the owner out everywhere (visitors are not affected)."""
+        with self.lock:
+            for sid in [k for k in self.sessions if k not in self.workspaces]:
+                self.sessions.pop(sid, None)
+                self.hw_unlocked.pop(sid, None)
 
     def sweep(self) -> None:
         """Delete expired sessions and their workspaces; keep at most DEMO_MAX workspaces."""
@@ -757,7 +822,8 @@ def make_handler(app: App):
             if path == "/api/info":
                 return self._json(200, {"initialized": app.store.initialized(), "local": app.local,
                                         "logged_in": self._admin(), "demo": app.demo,
-                                        "visitor": self._ws() is not None, "mode": self._mode()})
+                                        "visitor": self._ws() is not None, "mode": self._mode(),
+                                        "recovery": app.store.has_recovery() if not app.demo else False})
             if not self._admin():
                 return self._json(401, {"error": "login required"})
             if path == "/api/stats":
@@ -954,9 +1020,32 @@ def make_handler(app: App):
                 except ValueError as e:
                     return self._json(400, {"error": str(e)})
                 app.store.set("mode", mode)
+                key = app.store.new_recovery_key()     # shown once, so a forgotten password isn't fatal
                 if app.on_setup:
                     app.on_setup()
-                return self._json(200, {"ok": True}, self._login_cookie())
+                return self._json(200, {"ok": True, "recovery_key": key}, self._login_cookie())
+
+            if path == "/api/recover":
+                # Forgot password: the recovery key sets a new one, and is replaced by a fresh key.
+                if app.demo:
+                    return self._json(403, {"error": "The demo owner password is set by the host "
+                                                     "(QSHIELD_ADMIN_PASSWORD)."})
+                ip = self._ip()
+                if app.rate_limited("rec:" + ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                if not app.store.has_recovery():
+                    return self._json(409, {"error": "No recovery key was created for this installation. "
+                                                     "Reset from the command line instead."})
+                try:
+                    key = app.store.reset_with_recovery(str(data.get("recovery_key", "")),
+                                                        str(data.get("password", "")))
+                except ValueError as e:
+                    return self._json(400, {"error": str(e)})
+                if key is None:
+                    app.record_failure("rec:" + ip)
+                    return self._json(403, {"error": "That recovery key is not correct."})
+                app.end_owner_sessions()
+                return self._json(200, {"ok": True, "recovery_key": key}, self._login_cookie())
 
             if path == "/api/demo":
                 # Every visitor gets a brand-new private workspace. Nothing is shared.
@@ -991,7 +1080,7 @@ def make_handler(app: App):
                 return self._json(401, {"error": "login required"})
 
             ws = self._ws()
-            if ws and path in ("/api/rotate-code", "/api/password", "/api/mode"):
+            if ws and path in ("/api/rotate-code", "/api/password", "/api/mode", "/api/recovery-key"):
                 return self._json(403, {"error": "Not available in the public demo."})
             if app.demo and path.startswith(("/api/local/integrations/", "/api/local/open-folder")):
                 return self._json(403, {"error": "This works in the desktop app only. In the public demo "
@@ -1029,6 +1118,14 @@ def make_handler(app: App):
                 except ValueError as e:
                     return self._json(400, {"error": str(e)})
                 return self._json(200 if ok else 403, {"ok": ok} if ok else {"error": "current password is wrong"})
+            if path == "/api/recovery-key":
+                ip = self._ip()
+                if app.rate_limited(ip):
+                    return self._json(429, {"error": "too many attempts, wait 15 minutes"})
+                if not app.store.check_admin(str(data.get("password", ""))):
+                    app.record_failure(ip)
+                    return self._json(403, {"error": "current password is wrong"})
+                return self._json(200, {"recovery_key": app.store.new_recovery_key()})
             if app.local and path.startswith("/api/local/hardware/"):
                 return self._hardware(path[len("/api/local/hardware/"):], data)
             if app.local and path.startswith("/api/local/"):
