@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #fff; --ink: #191919; --ink2: #666; --line: #e6e6e6; --good: #0a8a1d; --bad: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #191919; --ink: #efefef; --ink2: #9c9c9c; --line: #2c2c2c; --good: #2ec94a; --bad: #ff6b60; } }
+  body { margin: 0; width: 280px; padding: 14px 16px; background: var(--bg); color: var(--ink);
+         font: 13px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 10px; }
+  .status { font-weight: 600; margin-bottom: 10px; }
+  .ok { color: var(--good); } .bad { color: var(--bad); }
+  .nums { display: flex; gap: 12px; margin: 8px 0; }
+  .nums div { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .nums b { display: block; font-size: 22px; }
+  .sub { color: var(--ink2); font-size: 12px; }
+  code { font-size: 11px; }
+</style>
+</head>
+<body>
+  <h1>QShield</h1>
+  <div id="status" class="status">Checking agent…</div>
+  <div id="details"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

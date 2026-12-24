@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QShield</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --side: #ffffff;
+    --ink: #0f1419; --ink-2: #5b6573; --ink-3: #8a94a3; --line: #e3e7ed; --line-2: #eef1f5;
+    --hover: #f1f4f8; --accent: #2457d6; --accent-ink: #ffffff; --accent-soft: #eaf0fd;
+    --series: #257de0; --good: #0f7b3e; --good-soft: #e6f4ec; --bad: #c4291c; --bad-soft: #fcebea;
+    --warn: #935f00; --warn-soft: #fdf3dc;
+    --lab: #0b1017; --lab-2: #111823; --lab-line: #1f2a3a; --lab-ink: #d7e1ee; --lab-ink-2: #7f8ea3;
+    --lab-accent: #4cc3ff; --lab-good: #3ddc84; --lab-bad: #ff5d5d; --lab-warn: #ffc14d;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    --shadow: 0 1px 2px rgba(15,20,25,.04), 0 1px 1px rgba(15,20,25,.03);
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0d10; --surface: #12151a; --surface-2: #161a20; --side: #0f1216;
+      --ink: #e8ecf1; --ink-2: #a0aab8; --ink-3: #6e7887; --line: #232831; --line-2: #1b1f26;
+      --hover: #1a1f27; --accent: #5b8cff; --accent-ink: #0b0d10; --accent-soft: #18233d;
+      --series: #338ced; --good: #3ccf7a; --good-soft: #0f2a1b; --bad: #ff6b5e; --bad-soft: #341512;
+      --warn: #f2b33d; --warn-soft: #33270e; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+         -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  button, select, input, textarea { font: inherit; color: var(--ink); }
+  svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8;
+          stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; cursor: pointer;
+         background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-weight: 500;
+         font-size: 13.5px; box-shadow: var(--shadow); white-space: nowrap; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.07); background: var(--accent); }
+  .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
+  .btn.danger { color: var(--bad); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  input, select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+         height: 34px; padding: 0 10px; font-size: 13.5px; }
+  textarea { height: auto; padding: 10px 12px; width: 100%; font: 12.5px/1.6 var(--mono); resize: vertical; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  /* ---------- shell ---------- */
+  .shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+  aside { background: var(--side); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh;
+          display: flex; flex-direction: column; overflow-y: auto; }
+  .ws { display: flex; align-items: center; gap: 10px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line-2); }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(140deg, #2457d6, #1b3a8f);
+          display: grid; place-items: center; color: #fff; flex: none; }
+  .logo svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2; }
+  .ws b { display: block; font-size: 14px; letter-spacing: -.01em; }
+  .ws span { font-size: 12px; color: var(--ink-3); }
+  .search { margin: 12px 12px 4px; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
+            border: 1px solid var(--line); border-radius: 8px; color: var(--ink-3); font-size: 13px; cursor: pointer; background: var(--surface-2); }
+  .search kbd { margin-left: auto; font: 11px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  nav { padding: 4px 8px 12px; }
+  .ng { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 14px 10px 5px; letter-spacing: .02em; }
+  nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px;
+          color: var(--ink-2); font-weight: 500; font-size: 13.5px; }
+  nav a:hover { background: var(--hover); color: var(--ink); text-decoration: none; }
+  nav a.active { background: var(--accent-soft); color: var(--accent); }
+  nav a .tag { margin-left: auto; font: 600 10px var(--mono); padding: 1px 6px; border-radius: 4px;
+               background: var(--lab); color: var(--lab-accent); letter-spacing: .04em; }
+  .side-status { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--line-2); font-size: 12.5px; color: var(--ink-2); }
+  .side-status div { display: flex; align-items: center; gap: 8px; height: 24px; }
+  .led { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
+  .led.on { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+  .led.off { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+
+  header.top { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 28px;
+               border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+  .crumb { color: var(--ink-3); font-size: 13.5px; } .crumb b { color: var(--ink); font-weight: 600; }
+  .top .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px;
+          font-size: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+  .pill.good { color: var(--good); background: var(--good-soft); border-color: transparent; }
+  .pill.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+  .pill.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+  .pill.lab { color: var(--lab-accent); background: var(--lab); border-color: var(--lab-line); font-family: var(--mono); font-weight: 500; letter-spacing: .03em; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+            display: grid; place-items: center; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 0; }
+  .menu { position: absolute; right: 24px; top: 50px; background: var(--surface); border: 1px solid var(--line);
+          border-radius: 10px; padding: 6px; min-width: 200px; box-shadow: 0 12px 32px rgba(0,0,0,.12); display: none; z-index: 20; }
+  .menu a { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 6px; color: var(--ink); font-size: 13.5px; }
+  .menu a:hover { background: var(--hover); text-decoration: none; }
+  .menu .who { padding: 8px 10px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--line-2); margin-bottom: 4px; }
+
+  main { padding: 28px 28px 72px; max-width: 1200px; width: 100%; margin: 0 auto; }
+  .ph { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .ph h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 4px; }
+  .ph p { margin: 0; color: var(--ink-2); max-width: 680px; }
+  .ph .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card > .hd { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line-2); }
+  .card > .hd h2 { font-size: 14px; font-weight: 600; margin: 0; }
+  .card > .hd .sub { margin-left: 2px; }
+  .card > .hd .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .card > .bd { padding: 18px; }
+  .card > .bd.flush { padding: 0; }
+  .stack > * + * { margin-top: 16px; }
+  .kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .kpi { padding: 16px 18px; }
+  .kpi .lbl { font-size: 12.5px; color: var(--ink-2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .kpi .val { font-size: 28px; font-weight: 650; letter-spacing: -.02em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .cap { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .kpi svg.spark { width: 100%; height: 30px; margin-top: 8px; display: block; }
+  .g2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .g3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .sub { color: var(--ink-3); font-size: 12.5px; }
+  .muted { color: var(--ink-2); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .code-inline { font-family: var(--mono); font-size: 12px; background: var(--hover); border: 1px solid var(--line-2);
+                 padding: 1px 6px; border-radius: 5px; word-break: break-all; }
+  .enroll { font: 600 20px var(--mono); letter-spacing: .1em; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-3); padding: 10px 18px; border-bottom: 1px solid var(--line-2); background: var(--surface-2); }
+  td { padding: 11px 18px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+  tbody tr:hover td { background: var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--series); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .barcell { width: 34%; }
+  .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px;
+         font-weight: 500; background: var(--hover); color: var(--ink-2); border: 1px solid var(--line-2); white-space: nowrap; }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; }
+  .empty { padding: 36px 18px; text-align: center; color: var(--ink-3); }
+  .empty b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+  .note { display: flex; gap: 10px; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--radius);
+          padding: 12px 14px; font-size: 13px; color: var(--ink-2); }
+  .steps { counter-reset: s; list-style: none; margin: 0; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 16px 40px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 26px; height: 26px; border-radius: 50%;
+                      background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12.5px; display: grid; place-items: center; }
+  .steps li:last-child { padding-bottom: 0; }
+  .chart { position: relative; } .chart svg { width: 100%; height: 220px; display: block; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); padding: 5px 9px;
+         border-radius: 6px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -120%); display: none; z-index: 3; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--surface-2); }
+  .seg button { border: 0; background: transparent; height: 28px; padding: 0 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .skeleton { height: 120px; border-radius: var(--radius); background: linear-gradient(90deg, var(--line-2), var(--hover), var(--line-2)); background-size: 200% 100%; animation: sh 1.2s infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+
+  /* ---------- quantum lab: instrument styling ---------- */
+  .lab { background: var(--lab); color: var(--lab-ink); border: 1px solid var(--lab-line); border-radius: 12px; overflow: hidden; }
+  .lab .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--lab-line);
+             background: linear-gradient(180deg, var(--lab-2), var(--lab)); }
+  .lab .hd h2 { font: 600 12.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin: 0; color: var(--lab-ink); }
+  .lab .hd .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .lab .bd { padding: 16px; background-image: linear-gradient(var(--lab-line) 1px, transparent 1px), linear-gradient(90deg, var(--lab-line) 1px, transparent 1px);
+             background-size: 24px 24px; background-position: -1px -1px; background-color: var(--lab); }
+  .lab .bd.plain { background-image: none; }
+  .lab .k { font: 11px var(--mono); color: var(--lab-ink-2); letter-spacing: .06em; text-transform: uppercase; }
+  .lab .v { font: 500 22px var(--mono); color: var(--lab-ink); font-variant-numeric: tabular-nums; }
+  .lab .v.good { color: var(--lab-good); } .lab .v.bad { color: var(--lab-bad); } .lab .v.acc { color: var(--lab-accent); }
+  .lab .readouts { display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); background: var(--lab-line);
+                   border: 1px solid var(--lab-line); border-radius: 8px; overflow: hidden; }
+  .lab .readouts > div { background: var(--lab-2); padding: 10px 12px; }
+  .lab table th { background: var(--lab-2); color: var(--lab-ink-2); border-color: var(--lab-line); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+  .lab table td { border-color: var(--lab-line); color: var(--lab-ink); }
+  .lab tbody tr:hover td { background: var(--lab-2); }
+  .lbtn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 7px; cursor: pointer;
+          background: var(--lab-2); color: var(--lab-ink); border: 1px solid var(--lab-line); font: 500 12.5px var(--mono); letter-spacing: .02em; }
+  .lbtn:hover { border-color: var(--lab-accent); color: var(--lab-accent); }
+  .lbtn.go { background: var(--lab-accent); color: #04121c; border-color: var(--lab-accent); font-weight: 600; }
+  .lbtn.go:hover { filter: brightness(1.1); color: #04121c; }
+  .lbtn.red { border-color: #5a2020; color: var(--lab-bad); }
+  .lbtn:disabled { opacity: .5; cursor: default; }
+  .lab select, .lab textarea, .lab input { background: var(--lab-2); color: var(--lab-ink); border-color: var(--lab-line); }
+  .lab .ltag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 5px;
+               font: 500 11px var(--mono); letter-spacing: .05em; border: 1px solid var(--lab-line); color: var(--lab-ink-2); }
+  .lab .ltag.good { color: var(--lab-good); border-color: #1d4d33; }
+  .lab .ltag.bad { color: var(--lab-bad); border-color: #5a2020; }
+  .lab .ltag.acc { color: var(--lab-accent); border-color: #1b4560; }
+  .lab .ltag.warn { color: var(--lab-warn); border-color: #5a4415; }
+  .lab .muted { color: var(--lab-ink-2); }
+  .lab .seg { background: var(--lab-2); border-color: var(--lab-line); }
+  .lab .seg button { color: var(--lab-ink-2); font-family: var(--mono); font-size: 12px; }
+  .lab .seg button.on { background: var(--lab-accent); color: #04121c; box-shadow: none; }
+  pre, textarea, .mono, .code-inline { font-variant-ligatures: none; }
+  .lab pre, .lab textarea, textarea { font-feature-settings: "calt" 0, "liga" 0; }
+  .lab pre { font-variant-ligatures: none; margin: 0; font-size: 12px; line-height: 1.6; font-family: var(--mono); color: #b8f0ff; background: #070b10; border: 1px solid var(--lab-line);
+             border-radius: 8px; padding: 12px 14px; overflow: auto; max-height: 340px; }
+  .devices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .device { text-align: left; background: var(--lab-2); border: 1px solid var(--lab-line); border-radius: 10px; padding: 12px; cursor: pointer; color: var(--lab-ink); }
+  .device:hover { border-color: #2d4560; }
+  .device.on { border-color: var(--lab-accent); box-shadow: 0 0 0 1px var(--lab-accent) inset; }
+  .device b { display: block; font-size: 13.5px; }
+  .device .tech { font: 11px var(--mono); color: var(--lab-accent); letter-spacing: .04em; text-transform: uppercase; }
+  .device .fid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .device .fid div { font: 11px var(--mono); color: var(--lab-ink-2); } .device .fid span { display: block; color: var(--lab-ink); font-size: 12.5px; }
+  .labtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .labtabs::-webkit-scrollbar { display: none; }
+  .labtabs button { background: none; border: 0; padding: 10px 14px; cursor: pointer; font-weight: 500; color: var(--ink-2);
+                    border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+  .labtabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+  .gauge { position: relative; height: 12px; background: var(--lab-2); border: 1px solid var(--lab-line); border-radius: 99px; margin: 30px 0 30px; }
+  .gauge .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #1b6fb3, var(--lab-accent)); }
+  .gauge .mark { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--lab-ink-2); }
+  .gauge .mark span { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font: 11px var(--mono); white-space: nowrap; color: var(--lab-ink-2); }
+  .gauge .mark.low span { top: auto; bottom: -20px; }
+  .qgrid { font-family: var(--mono); font-size: 12.5px; border-collapse: separate; border-spacing: 3px; width: auto; }
+  .qgrid td, .qgrid th { width: 30px; height: 28px; text-align: center; padding: 0; border: 0 !important; border-radius: 5px; }
+  .qgrid th { background: transparent !important; color: var(--lab-ink-2); font-weight: 400; text-align: right; padding-right: 8px; width: auto; white-space: nowrap; }
+  .qgrid td { background: var(--lab-2); }
+  .qgrid td.keep { background: #0f2a3c; color: var(--lab-accent); }
+  .qgrid td.err { background: #3a1214; color: var(--lab-bad); font-weight: 700; }
+  .qgrid td.lost { color: #3a4658; }
+  .hist { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 18px; }
+  .hist .b { flex: 1; min-width: 18px; max-width: 54px; background: var(--lab-accent); border-radius: 4px 4px 0 0; position: relative; }
+  .hist .b span { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font: 10.5px var(--mono); color: var(--lab-ink-2); }
+  .hist-l { display: flex; gap: 6px; } .hist-l div { flex: 1; min-width: 18px; max-width: 54px; text-align: center; font: 10.5px var(--mono); color: var(--lab-ink-2); padding-top: 4px; }
+  .circuit { overflow-x: auto; } .circuit svg { display: block; }
+  .stage { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+  .stage.done { background: var(--good-soft); color: var(--good); }
+  .stage.todo { background: var(--hover); color: var(--ink-3); border: 1px dashed var(--line); }
+  .timeline { position: relative; padding-left: 26px; }
+  .timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .timeline .t { position: relative; padding-bottom: 18px; }
+  .timeline .t::before { content: ""; position: absolute; left: -23px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); }
+  .timeline .t.done::before { background: var(--good); border-color: var(--good); }
+  .timeline .t.now::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .timeline .t b { display: block; }
+
+  /* ---------- research pages ---------- */
+  .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ticks li { display: flex; gap: 10px; color: var(--ink-2); } .ticks li svg { color: var(--good); margin-top: 2px; }
+  .ticks.no li svg { color: var(--bad); } .ticks.no li:last-child svg { color: var(--accent); }
+  .flow, .pipeline { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .pipeline { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .flow > div, .pipeline > div { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 14px; }
+  .flow span, .pipeline span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12px; }
+  .flow b, .pipeline b { display: block; margin: 8px 0 4px; } .flow p, .pipeline p { margin: 0; color: var(--ink-2); font-size: 13px; }
+  .defs { display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); background: var(--line-2); padding: 0 !important; }
+  .defn { background: var(--surface); padding: 14px 18px; } .defn b { display: block; margin-bottom: 2px; } .defn span { color: var(--ink-2); font-size: 13px; }
+  .gates-layout { display: grid; gap: 16px; grid-template-columns: 1fr 360px; align-items: start; }
+  .sticky { position: sticky; top: 72px; }
+  .gsym { width: 52px; height: 52px; border-radius: 10px; background: var(--lab); color: var(--lab-accent); display: grid; place-items: center;
+          font: 600 15px var(--mono); flex: none; border: 1px solid var(--lab-line); }
+  .matrix { display: inline-grid; grid-template-columns: auto auto; gap: 4px 14px; padding: 6px 12px; font: 12px var(--mono); position: relative;
+            border-left: 2px solid var(--ink-2); border-right: 2px solid var(--ink-2); border-radius: 6px; }
+  .matrix span { text-align: center; }
+  .k2 { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+  .mini { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; } .mini li { margin: 3px 0; }
+  .provider { border: 1px solid var(--line); border-radius: 10px; padding: 14px; } .provider b { margin-right: 8px; } .provider p { margin: 8px 0 0; font-size: 13px; }
+  pre.term { margin: 0; background: #0b1017; color: #cfe8ff; border-radius: 8px; padding: 12px 14px; font: 12px/1.6 var(--mono); overflow-x: auto; font-feature-settings: "calt" 0, "liga" 0; }
+  .lockbox { max-width: 560px; margin: 20px auto; }
+  .lockicon { width: 56px; height: 56px; border-radius: 14px; background: var(--lab); color: var(--lab-accent); display: inline-grid; place-items: center; }
+  .lockicon svg { width: 24px; height: 24px; }
+  @media (max-width: 1000px) { .gates-layout { grid-template-columns: 1fr; } .sticky { position: static; } }
+
+  /* ---------- auth ---------- */
+  .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
+  .auth .brand { background: var(--lab); color: var(--lab-ink); padding: 48px; display: flex; flex-direction: column;
+                 background-image: radial-gradient(circle at 80% 10%, rgba(76,195,255,.12), transparent 45%), linear-gradient(var(--lab-line) 1px, transparent 1px), linear-gradient(90deg, var(--lab-line) 1px, transparent 1px);
+                 background-size: auto, 32px 32px, 32px 32px; }
+  .auth .brand h1 { font-size: 34px; letter-spacing: -.03em; line-height: 1.15; margin: auto 0 16px; max-width: 460px; font-weight: 650; }
+  .auth .brand p { color: var(--lab-ink-2); max-width: 440px; margin: 0 0 28px; }
+  .auth .brand ul { list-style: none; padding: 0; margin: 0 0 auto; display: grid; gap: 10px; color: var(--lab-ink); }
+  .auth .brand li { display: flex; gap: 10px; align-items: center; }
+  .auth .brand li svg { color: var(--lab-accent); }
+  .auth .form { display: grid; place-items: center; padding: 32px; background: var(--surface); }
+  .auth form { width: 100%; max-width: 360px; }
+  .auth form h2 { font-size: 22px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .auth label { display: block; font-size: 13px; font-weight: 500; margin: 16px 0 6px; }
+  .auth input { width: 100%; height: 40px; }
+  .auth .btn { width: 100%; justify-content: center; height: 40px; margin-top: 18px; }
+  .err { color: var(--bad); font-size: 13px; min-height: 18px; margin-top: 8px; }
+
+  .palette { position: fixed; inset: 0; background: rgba(10,12,16,.45); display: none; z-index: 50; padding-top: 14vh; }
+  .palette .box { width: min(560px, 92vw); margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .palette input { width: 100%; height: 50px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 16px; font-size: 15px; box-shadow: none !important; }
+  .palette .items { max-height: 320px; overflow-y: auto; padding: 6px; }
+  .palette .it { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 7px; cursor: pointer; }
+  .palette .it.sel, .palette .it:hover { background: var(--hover); }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--ink); color: var(--surface); padding: 10px 14px;
+           border-radius: 9px; font-size: 13px; z-index: 60; display: none; max-width: 420px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .hidden { display: none !important; }
+  .mobile-only { display: none; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    aside { position: fixed; inset: 0 auto 0 0; width: 270px; z-index: 30; transform: translateX(-100%); transition: transform .2s; }
+    aside.open { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.35); }
+    .mobile-only { display: inline-flex; }
+    header.top { padding: 0 16px; }
+    main { padding: 20px 16px 56px; }
+    .auth { grid-template-columns: 1fr; } .auth .brand { display: none; }
+    th, td { padding: 9px 12px; }
+    .barcell { width: 26%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= auth ================= -->
+<div id="authView" class="auth hidden">
+  <div class="brand">
+    <div class="row" style="gap:12px"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/></svg></div><b style="font-size:16px">QShield</b></div>
+    <h1>Secrets stay inside your company, even when your team uses AI.</h1>
+    <p>QShield intercepts credentials, keys and tokens before they reach AI assistants, and keeps them in a vault keyed by quantum key distribution.</p>
+    <ul>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Browser, coding-assistant and git coverage</li>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Secrets never leave the employee's device</li>
+      <li><svg class="i" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Quantum protocols with a path to real hardware</li>
+    </ul>
+    <div class="sub" style="color:var(--lab-ink-2);margin-top:28px">Self-hosted · No data leaves your network</div>
+  </div>
+  <div class="form">
+    <form id="setupForm" class="hidden">
+      <h2>Set up your workspace</h2>
+      <p class="muted" style="margin:0">Choose the administrator password for this console.</p>
+      <label for="newpw">Password</label><input id="newpw" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="newpw2">Confirm password</label><input id="newpw2" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="err" id="setupErr"></div>
+      <button class="btn primary" type="submit">Create workspace</button>
+    </form>
+    <form id="loginForm" class="hidden">
+      <div id="demoBox" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
+        <h2>Explore QShield</h2>
+        <p class="muted" style="margin:0">A live public demo. The dashboard shows sample data; redaction, the vault, the quantum simulation and the security challenge all work for real.</p>
+        <button class="btn primary" type="button" id="demoBtn">Open the live demo</button>
+        <div class="err" id="demoErr"></div>
+        <div class="sub" style="border-top:1px solid var(--line);padding-top:18px;margin-top:6px">Owner sign-in</div>
+      </div>
+      <div id="loginHead"><h2>Sign in</h2>
+      <p class="muted" style="margin:0">Administrator access to the QShield console.</p></div>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <div class="err" id="loginErr"></div>
+      <button class="btn primary" type="submit" id="loginBtn">Continue</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= console ================= -->
+<div id="consoleView" class="shell hidden">
+  <aside id="side">
+    <div class="ws"><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div><b>QShield</b><span id="wsName">Workspace</span></div></div>
+    <div class="search" id="openPalette"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Search<kbd>Ctrl K</kbd></div>
+    <nav id="nav"></nav>
+    <div class="side-status" id="sideStatus"></div>
+  </aside>
+  <div style="min-width:0">
+    <header class="top">
+      <button class="btn ghost sm mobile-only" id="menuBtn" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="crumb" id="crumb"></div>
+      <span class="spacer"></span>
+      <span id="topStatus"></span>
+      <button class="avatar" id="avatar" aria-label="Account">A</button>
+      <div class="menu" id="menu">
+        <div class="who">Signed in as administrator</div>
+        <a href="#settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</a>
+        <a href="#" id="logoutLink"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign out</a>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+
+<div class="palette" id="palette"><div class="box"><input id="palInput" placeholder="Go to…" aria-label="Search pages"><div class="items" id="palItems"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ============ utilities ============
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABELS = {
+  aws_access_key: "AWS access key", github_token: "GitHub token", anthropic_key: "Anthropic API key",
+  openai_key: "OpenAI API key", stripe_key: "Stripe secret key", google_api_key: "Google API key",
+  slack_token: "Slack token", jwt: "JSON Web Token", private_key: "Private key", url_password: "Password in URL",
+  assigned_secret: "Hard-coded secret", unknown_offline: "Unverified (agent offline)",
+  command_line: "Command line", console: "Console", claude_code: "Claude Code", git_commit: "Git commit",
+  browser_paste: "Browser · paste", browser_send: "Browser · send", browser_offline: "Browser · offline",
+};
+const nice = (k) => esc(LABELS[k] || String(k).replace(/_/g, " ").replace(/\b\w/, c => c.toUpperCase()));
+const fmtTime = (iso) => iso ? new Date(iso).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"}) : "Never";
+const ago = (iso) => { if (!iso) return "Never"; const s = (Date.now() - new Date(iso)) / 1000;
+  return s < 60 ? "Just now" : s < 3600 ? `${Math.round(s/60)} min ago` : s < 86400 ? `${Math.round(s/3600)} h ago` : `${Math.round(s/86400)} d ago`; };
+const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
+let INFO = { local: false }, DAYS = 14;
+
+const ICON = {
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  pulse: '<path d="M3 12h4l3 7 4-14 3 7h4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.6a3.5 3.5 0 010 6.8M21.5 20a6.5 6.5 0 00-4-6"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>',
+  puzzle: '<path d="M9 3h6v3a2 2 0 104 0h2v6h-2a2 2 0 100 4h2v5h-6v-2a2 2 0 10-4 0v2H3v-6h2a2 2 0 100-4H3V3h6z"/>',
+  code: '<path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>',
+  atom: '<circle cx="12" cy="12" r="1.4"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>', alert: '<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>', download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>', folder: '<path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', refresh: '<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  upload: '<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+};
+const ic = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3200); }
+function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/plain"})); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+async function copy(text) { await navigator.clipboard.writeText(text); toast("Copied to clipboard"); }
+
+async function api(path, body) {
+  const opt = body !== undefined ? { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, { credentials: "same-origin", ...opt });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "/api/login") { showAuth("login"); throw new Error("auth"); }
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function showAuth(which) {
+  $("consoleView").classList.add("hidden"); $("authView").classList.remove("hidden");
+  $("setupForm").classList.toggle("hidden", which !== "setup"); $("loginForm").classList.toggle("hidden", which !== "login");
+  $("demoBox").classList.toggle("hidden", !INFO.demo); $("loginHead").classList.toggle("hidden", !!INFO.demo);
+  $("loginBtn").classList.toggle("primary", !INFO.demo);
+  if (!INFO.demo) setTimeout(() => (which === "setup" ? $("newpw") : $("pw")).focus(), 50);
+}
+
+// ============ navigation ============
+const PAGES = [
+  { g: "Monitor" },
+  { id: "overview", label: "Overview", icon: "grid" },
+  { id: "activity", label: "Activity", icon: "pulse" },
+  { id: "people", label: "People & devices", icon: "users" },
+  { g: "Protection", local: true },
+  { id: "protect", label: "Redaction", icon: "shield", local: true },
+  { id: "vault", label: "Vault", icon: "lock", local: true },
+  { g: "Integrations", local: true },
+  { id: "extension", label: "Browser extension", icon: "puzzle", local: true },
+  { id: "integrations", label: "Coding assistants", icon: "code", local: true },
+  { g: "Quantum research", local: true },
+  { id: "sim", label: "Simulation", icon: "atom", local: true, tag: "SIM" },
+  { id: "hw", label: "Real hardware", icon: "cpu", local: true, tag: "QPU" },
+  { g: "Workspace" },
+  { id: "security", label: "Security", icon: "lock", local: true },
+  { id: "settings", label: "Settings", icon: "gear" },
+];
+const visiblePages = () => PAGES.filter(p => p.id && (!p.local || INFO.local));
+
+function buildNav() {
+  $("nav").innerHTML = PAGES.filter(p => !p.local || INFO.local).map(p => p.g ? `<div class="ng">${p.g}</div>`
+    : `<a href="#${p.id}" data-page="${p.id}">${ic(p.icon)}<span>${p.label}</span>${p.tag ? `<span class="tag">${p.tag}</span>` : ""}</a>`).join("");
+  $("wsName").textContent = INFO.local ? "Local workspace" : "Company workspace";
+}
+
+function route() {
+  const ids = visiblePages().map(p => p.id);
+  const [page, sub] = location.hash.slice(1).split("/");
+  const id = ids.includes(page) ? page : "overview";
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.page === id));
+  const p = PAGES.find(x => x.id === id);
+  $("crumb").innerHTML = `QShield <span style="margin:0 6px">/</span> <b>${p.label}</b>`;
+  $("side").classList.remove("open"); $("menu").style.display = "none";
+  clearInterval(window._refresh);
+  $("main").innerHTML = '<div class="skeleton"></div>';
+  RENDER[id](sub).catch(e => { if (e.message !== "auth") $("main").innerHTML = `<div class="note" style="color:var(--bad)">${ic("alert")}${esc(e.message)}</div>`; });
+  window.scrollTo(0, 0);
+}
+
+async function refreshStatus() {
+  if (INFO.demo) {
+    $("sideStatus").innerHTML = `<div><span class="led on"></span>Public demo online</div><div><span class="led off"></span>Dashboard shows sample data</div><div><span class="led off"></span>Demo vault resets hourly</div>`;
+    $("topStatus").innerHTML = `<span class="pill warn">${ic("info")}Public demo</span>`; return;
+  }
+  if (!INFO.local) { $("sideStatus").innerHTML = `<div><span class="led on"></span>Dashboard online</div>`; $("topStatus").innerHTML = ""; return; }
+  try {
+    const s = await api("/api/local/status");
+    const ext = !!s.extension.last_seen && (Date.now() - new Date(s.extension.last_seen)) < 864e5;
+    const ok = ext && s.claude_hook.installed;
+    $("sideStatus").innerHTML = `
+      <div><span class="led on"></span>Agent running</div>
+      <div><span class="led ${ext ? "on" : "off"}"></span>Browser extension ${ext ? "connected" : "not connected"}</div>
+      <div><span class="led ${s.claude_hook.installed ? "on" : "off"}"></span>Claude Code ${s.claude_hook.installed ? "protected" : "not protected"}</div>`;
+    $("topStatus").innerHTML = ok ? `<span class="pill good">${ic("check")}Fully protected</span>`
+      : `<a href="#${ext ? "integrations" : "extension"}" class="pill warn" style="text-decoration:none">${ic("alert")}Setup incomplete</a>`;
+    $("avatar").textContent = (s.agent.employee || "A").slice(0, 1).toUpperCase();
+  } catch {}
+}
+
+// ============ shared widgets ============
+function header(title, desc, actions = "") {
+  return `<div class="ph"><div><h1>${title}</h1><p>${desc}</p></div>${actions ? `<div class="actions">${actions}</div>` : ""}</div>`;
+}
+const daysSeg = () => `<div class="seg" id="daysSeg">${[7, 14, 30, 90].map(n => `<button data-d="${n}" class="${n === DAYS ? "on" : ""}">${n}d</button>`).join("")}</div>`;
+function bindDays() { document.querySelectorAll("#daysSeg button").forEach(b => b.onclick = () => { DAYS = +b.dataset.d; route(); }); }
+const empty = (title, text) => `<div class="empty"><b>${title}</b>${text}</div>`;
+
+function barTable(rows, key, name) {
+  if (!rows.length) return empty("No activity", "Nothing was intercepted in this period.");
+  const max = Math.max(...rows.map(r => r.blocked), 1);
+  return `<table><thead><tr><th>${name}</th><th class="num">Intercepted</th><th class="barcell"></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${nice(r[key])}</td><td class="num">${r.blocked}</td><td class="barcell"><div class="bar" style="width:${(r.blocked / max * 100).toFixed(1)}%"></div></td></tr>`).join("") + "</tbody></table>";
+}
+
+function daySeries(byDay, days) {
+  const map = Object.fromEntries(byDay.map(d => [d.day, d.blocked])), out = [], t = new Date();
+  for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - i));
+    const k = d.toISOString().slice(0, 10); out.push({ v: map[k] || 0, label: d.toLocaleDateString(undefined, {month: "short", day: "numeric", timeZone: "UTC"}) }); }
+  return out;
+}
+function spark(pts) {
+  const max = Math.max(...pts.map(p => p.v), 1), w = 200, h = 30;
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${(i / (pts.length - 1) * w).toFixed(1)},${(h - 3 - p.v / max * (h - 6)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--series)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function dayChart(el, pts) {
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+  const W = svg.clientWidth || 800, H = 220, padL = 34, padB = 24, padT = 10;
+  const max = Math.max(...pts.map(p => p.v), 1), step = (W - padL) / pts.length;
+  const bw = Math.max(2, Math.min(26, step - 4)), y = v => padT + (H - padT - padB) * (1 - v / max);
+  const cs = getComputedStyle(document.documentElement), ink3 = cs.getPropertyValue("--ink-3"), line = cs.getPropertyValue("--line-2"), series = cs.getPropertyValue("--series");
+  let s = "";
+  for (const f of [0, .5, 1]) { const v = Math.round(max * f);
+    s += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${line}"/><text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="${ink3}">${v}</text>`; }
+  const every = Math.ceil(pts.length / 8);
+  pts.forEach((p, i) => { const x = padL + i * step + (step - bw) / 2, top = y(p.v), h = y(0) - top;
+    if (p.v > 0) { const r = Math.min(4, bw / 2, h); s += `<path d="M${x},${y(0)}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${y(0)}Z" fill="${series}"/>`; }
+    s += `<rect class="hit" data-i="${i}" x="${padL + i * step}" y="${padT}" width="${step}" height="${H - padT - padB}" fill="transparent"/>`;
+    if (i % every === 0) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${ink3}">${esc(p.label)}</text>`; });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+  svg.querySelectorAll(".hit").forEach(r => { r.onmouseenter = () => { const i = +r.dataset.i, p = pts[i];
+    tip.innerHTML = `<b>${p.v}</b> intercepted · ${esc(p.label)}`; tip.style.left = (padL + (i + .5) * step) / W * 100 + "%"; tip.style.top = y(p.v) + "px"; tip.style.display = "block"; };
+    r.onmouseleave = () => tip.style.display = "none"; });
+}
+function eventsTable(rows, limit) {
+  if (!rows.length) return empty("No events yet", "Intercepted secrets will appear here.");
+  return `<table><thead><tr><th>Time</th><th>Person</th><th>Secret type</th><th>Channel</th></tr></thead><tbody>` +
+    rows.slice(0, limit).map(r => `<tr><td class="muted">${esc(fmtTime(r.ts))}</td><td>${esc(r.employee)}</td>
+      <td><span class="tag">${nice(r.kind)}</span>${r.count > 1 ? ` <span class="sub">×${r.count}</span>` : ""}</td>
+      <td class="muted">${nice(r.source)}${r.site ? ` <span class="sub">· ${esc(r.site)}</span>` : ""}</td></tr>`).join("") + "</tbody></table>";
+}
+const statusCell = (ok, onText, offText) => `<span class="status" style="color:${ok ? "var(--good)" : "var(--warn)"}">${ic(ok ? "check" : "alert")}${ok ? onText : offText}</span>`;
+
+// ============ pages ============
+const RENDER = {
+  async overview() {
+    const s = await api(`/api/stats?days=${DAYS}`), st = INFO.local ? await api("/api/local/status") : null;
+    const pts = daySeries(s.by_day, DAYS);
+    const top = s.by_kind[0];
+    $("main").innerHTML = header("Overview", "Secrets intercepted before they reached an AI tool.", daysSeg()) + `
+      <div class="stack">
+      <div class="kpis">
+        <div class="card kpi"><div class="lbl">${ic("shield")}Intercepted</div><div class="val">${s.total.toLocaleString()}</div><div class="cap">Last ${s.days} days</div>${spark(pts)}</div>
+        <div class="card kpi"><div class="lbl">${ic("pulse")}All time</div><div class="val">${s.all_time.toLocaleString()}</div><div class="cap">Since workspace creation</div></div>
+        <div class="card kpi"><div class="lbl">${ic("users")}Protected devices</div><div class="val">${s.devices}</div><div class="cap">Enrolled agents</div></div>
+        <div class="card kpi"><div class="lbl">${ic("alert")}Top risk</div><div class="val" style="font-size:18px;margin-top:12px">${top ? nice(top.kind) : "None"}</div><div class="cap">${top ? `${top.blocked} intercepted` : "No activity in period"}</div></div>
+      </div>
+      ${st ? `<div class="card"><div class="hd"><h2>Coverage</h2><div class="right"><a href="#extension" class="sub">Manage integrations</a></div></div><div class="bd flush"><table><tbody>
+        <tr><td style="width:34%">Endpoint agent</td><td>${statusCell(true, "Running")}</td><td class="muted">127.0.0.1:${st.agent_port}</td></tr>
+        <tr><td>Browser extension</td><td>${statusCell(!!st.extension.last_seen, "Connected", "Not connected")}</td><td class="muted">${st.extension.last_seen ? "Last seen " + ago(st.extension.last_seen).toLowerCase() : `<a href="#extension">Install extension</a>`}</td></tr>
+        <tr><td>Claude Code</td><td>${statusCell(st.claude_hook.installed, "Protected", "Not protected")}</td><td class="muted">${st.claude_hook.installed ? "Every prompt is inspected" : `<a href="#integrations">Enable protection</a>`}</td></tr>
+        <tr><td>Vault encryption</td><td>${statusCell(true, "AES-256-GCM")}</td><td class="muted">Key from BB84 · QBER ${pct(st.vault.key.error_rate || 0)} · ${st.vault.secrets} secrets</td></tr>
+      </tbody></table></div></div>` : ""}
+      <div class="card"><div class="hd"><h2>Interceptions per day</h2></div><div class="bd"><div class="chart" id="dayChart"><svg role="img" aria-label="Interceptions per day"></svg><div class="tip"></div></div></div></div>
+      <div class="g2">
+        <div class="card"><div class="hd"><h2>By secret type</h2></div><div class="bd flush">${barTable(s.by_kind, "kind", "Type")}</div></div>
+        <div class="card"><div class="hd"><h2>By channel</h2></div><div class="bd flush">${barTable(s.by_source, "source", "Channel")}</div></div>
+      </div>
+      <div class="card"><div class="hd"><h2>Recent events</h2><div class="right"><a href="#activity" class="sub">View all</a></div></div><div class="bd flush">${eventsTable(s.recent, 6)}</div></div>
+      </div>`;
+    dayChart($("dayChart"), pts); bindDays();
+    window._refresh = setInterval(() => { if ((location.hash || "#overview") === "#overview") route(); }, 30000);
+  },
+
+  async activity() {
+    const s = await api(`/api/stats?days=${DAYS}`);
+    $("main").innerHTML = header("Activity", "Every interception, newest first. QShield records the type of secret, never its value.", daysSeg()) + `
+      <div class="stack"><div class="card"><div class="bd flush">${eventsTable(s.recent, 50)}</div></div>
+      <div class="g2"><div class="card"><div class="hd"><h2>By secret type</h2></div><div class="bd flush">${barTable(s.by_kind, "kind", "Type")}</div></div>
+      <div class="card"><div class="hd"><h2>By channel</h2></div><div class="bd flush">${barTable(s.by_source, "source", "Channel")}</div></div></div></div>`;
+    bindDays();
+  },
+
+  async people() {
+    const s = await api(`/api/stats?days=${DAYS}`);
+    $("main").innerHTML = header("People & devices", "Enrolled endpoints and the exposure each one prevented.", daysSeg()) + `
+      <div class="stack">
+      <div class="card"><div class="hd"><h2>Enroll a device</h2><div class="right"><button class="btn sm" id="rotate">${ic("refresh")}Rotate code</button></div></div>
+        <div class="bd"><div class="row" style="align-items:flex-start;gap:28px">
+          <div><div class="sub">Enrollment code</div><div class="enroll">${esc(s.enroll_code)}</div></div>
+          <div class="grow" style="min-width:280px"><div class="sub" style="margin-bottom:6px">Run on the employee's computer</div>
+            <div class="row"><span class="code-inline grow" id="enrollCmd">python guard.py setup --server http://&lt;host&gt;:8800 --code ${esc(s.enroll_code)} --name "Full Name"</span>
+            <button class="btn sm" id="copyEnroll">${ic("copy")}Copy</button></div>
+            <div class="sub" style="margin-top:8px">To accept other computers, start the dashboard with <span class="code-inline">--host 0.0.0.0</span>.</div></div>
+        </div></div></div>
+      <div class="card"><div class="bd flush">${s.by_employee.length ? `<table><thead><tr><th>Person</th><th>Device</th><th>Last report</th><th class="num">Intercepted (${s.days}d)</th><th class="num">All time</th><th></th></tr></thead><tbody>` +
+        s.by_employee.map(r => `<tr><td><b>${esc(r.employee)}</b></td><td class="muted mono">${esc(r.device)}</td><td class="muted">${esc(ago(r.last_seen))}</td>
+          <td class="num">${r.blocked}</td><td class="num">${r.all_time}</td><td class="num"><button class="btn sm ghost danger" data-rm="${r.id}" data-name="${esc(r.employee)}">Remove</button></td></tr>`).join("") +
+        "</tbody></table>" : empty("No devices enrolled", "Share the enrollment code to connect the first device.")}</div></div>
+      </div>`;
+    bindDays();
+    $("copyEnroll").onclick = () => copy($("enrollCmd").textContent);
+    $("rotate").onclick = async () => { if (!confirm("Rotate the enrollment code? The current code stops working. Enrolled devices are not affected.")) return;
+      await api("/api/rotate-code", {}); toast("Enrollment code rotated"); route(); };
+    document.querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+      if (!confirm(`Remove ${b.dataset.name}'s device and its history?`)) return; await api("/api/remove-device", { id: +b.dataset.rm }); toast("Device removed"); route(); });
+  },
+
+  async protect() {
+    $("main").innerHTML = header("Redaction", "Replace secrets with placeholders before sharing text with an AI, then restore them in the response.") + `
+      <div class="stack">
+      <div class="card"><div class="hd"><h2>Input</h2><div class="right"><button class="btn sm ghost" id="sample">Load example</button></div></div>
+        <div class="bd"><textarea id="inText" rows="9" placeholder="Paste source code, configuration or a prompt"></textarea>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="doProtect">${ic("shield")}Redact</button>
+          <button class="btn" id="doScan">Scan only</button><button class="btn" id="doRestore">Restore secrets</button></div></div></div>
+      <div class="card hidden" id="outCard"><div class="hd"><h2 id="outTitle">Result</h2><div id="outInfo" class="row"></div><div class="right"><button class="btn sm" id="copyOut">${ic("copy")}Copy</button></div></div>
+        <div class="bd" id="outBody"><textarea id="outText" rows="9" readonly></textarea></div></div>
+      <div class="note">${ic("info")}<div>Placeholders look like <span class="code-inline">[QS_SECRET:aws_access_key:877ed9f228c2]</span>. The AI can reason about your code without seeing the value. Restore works only on this device, from the local vault.</div></div>
+      </div>`;
+    const sample = `DATABASE_URL = "postgres://admin:Pr0dP@ssw0rd!@db.company.internal:5432/payments"\nAWS_ACCESS_KEY_ID = "AKIAZ7Q2EXAMPLE4KEY1"\nOPENAI_API_KEY = "sk-proj-9fK2mQx7Lp3RtY8vWb1nZc4D"\nadmin_password = "Summer2026!"\n\n# Why does the connection time out?`;
+    const show = (title, info, text) => { $("outCard").classList.remove("hidden"); $("outTitle").textContent = title; $("outInfo").innerHTML = info;
+      if (text == null) { $("outBody").innerHTML = ""; $("copyOut").classList.add("hidden"); }
+      else { $("outBody").innerHTML = '<textarea id="outText" rows="9" readonly></textarea>'; $("outText").value = text; $("copyOut").classList.remove("hidden"); } };
+    $("sample").onclick = () => $("inText").value = sample;
+    $("doProtect").onclick = async () => { const r = await api("/api/local/protect", { text: $("inText").value });
+      show("Safe to share", r.count ? `<span class="pill good">${ic("check")}${r.count} redacted</span><span class="sub">${r.kinds.map(nice).join(", ")}</span>` : `<span class="pill">No secrets detected</span>`, r.text); refreshStatus(); };
+    $("doScan").onclick = async () => { const r = await api("/api/local/scan", { text: $("inText").value });
+      show("Scan result", r.count ? `<span class="pill bad">${r.count} found</span>` : `<span class="pill good">${ic("check")}Clean</span>`, null);
+      if (r.count) $("outBody").innerHTML = `<table><thead><tr><th>Line</th><th>Type</th><th>Value (masked)</th></tr></thead><tbody>` +
+        r.findings.map(f => `<tr><td class="muted">${f.line}</td><td><span class="tag">${nice(f.kind)}</span></td><td class="mono">${esc(f.masked)}</td></tr>`).join("") + "</tbody></table>"; };
+    $("doRestore").onclick = async () => { const r = await api("/api/local/restore", { text: $("inText").value });
+      show("Restored: contains real secrets", `<span class="pill warn">${r.count} restored</span>${r.unknown.length ? `<span class="sub">Unknown: ${r.unknown.map(esc).join(", ")}</span>` : ""}`, r.text); };
+    $("copyOut").onclick = () => copy($("outText").value);
+  },
+
+  async vault() {
+    const v = await api("/api/local/vault"), k = v.key || {};
+    $("main").innerHTML = header("Vault", "Secrets encrypted on this device with AES-256-GCM. Values are never displayed.",
+      `<button class="btn" id="openVault">${ic("folder")}Open location</button>`) + `
+      <div class="stack">
+      <div class="kpis">
+        <div class="card kpi"><div class="lbl">${ic("lock")}Secrets stored</div><div class="val">${v.entries.length}</div><div class="cap">Encrypted at rest</div></div>
+        <div class="card kpi"><div class="lbl">${ic("atom")}Key origin</div><div class="val" style="font-size:18px;margin-top:12px">BB84 QKD</div><div class="cap">QShield quantum engine</div></div>
+        <div class="card kpi"><div class="lbl">${ic("pulse")}Channel error rate</div><div class="val">${pct(k.error_rate || 0)}</div><div class="cap">Abort threshold 11%</div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="hd"><h2>Key provenance</h2></div><div class="bd flush"><table><tbody>
+          <tr><td>Qubits transmitted</td><td class="num mono">${k.qubits_sent ?? "–"}</td></tr>
+          <tr><td>Sifted (bases matched)</td><td class="num mono">${k.sifted_bits ?? "–"}</td></tr>
+          <tr><td>Disclosed for eavesdropper check</td><td class="num mono">${k.sample_checked ?? "–"}</td></tr>
+          <tr><td>Bits into privacy amplification</td><td class="num mono">${k.key_bits_used ?? "–"}</td></tr>
+          <tr><td>Output key</td><td class="num mono">256-bit</td></tr>
+          <tr><td>Created</td><td class="num">${esc(fmtTime(k.created))}</td></tr></tbody></table></div></div>
+        <div class="card"><div class="hd"><h2>Stored secrets</h2></div><div class="bd flush">${v.entries.length ? `<table><thead><tr><th>Reference</th><th>Type</th><th>Stored</th></tr></thead><tbody>` +
+          v.entries.slice().reverse().slice(0, 40).map(e => `<tr><td class="mono">${esc(e.id)}</td><td><span class="tag">${nice(e.type)}</span></td><td class="muted">${esc(ago(e.created))}</td></tr>`).join("") +
+          "</tbody></table>" : empty("Vault is empty", "Redacted secrets are stored here.")}</div></div>
+      </div>
+      <div class="note">${ic("info")}<div>Location: <span class="code-inline">${esc(v.path)}</span></div></div></div>`;
+    $("openVault").onclick = () => api("/api/local/open-folder", { which: "vault" });
+  },
+
+  async extension() {
+    const s = await api("/api/local/status"), seen = s.extension.last_seen;
+    $("main").innerHTML = header("Browser extension", "Inspects pastes and messages on AI chat services before they are sent.",
+      `<a class="btn" href="/api/local/extension.zip">${ic("download")}Download .zip</a><button class="btn primary" id="openExt">${ic("folder")}Open folder</button>`) + `
+      <div class="stack">
+      <div class="card"><div class="bd row"><div class="grow"><b>Connection</b><div class="sub">${seen ? `Last heartbeat ${ago(seen).toLowerCase()}` : "Install the extension, then open any supported AI site once."}</div></div>
+        ${seen ? `<span class="pill good">${ic("check")}Connected</span>` : `<span class="pill warn">${ic("alert")}Not connected</span>`}</div></div>
+      <div class="g2">
+        <div class="card"><div class="hd"><h2>Install in Chrome, Edge or Brave</h2></div><div class="bd"><ol class="steps">
+          <li>Open <span class="code-inline">chrome://extensions</span> or <span class="code-inline">edge://extensions</span></li>
+          <li>Enable <b>Developer mode</b></li>
+          <li>Select <b>Load unpacked</b> and choose<br><span class="code-inline">${esc(s.extension.path)}</span></li>
+          <li>Pin QShield to the toolbar. The popup reports <b>Protected</b>.</li></ol></div></div>
+        <div class="card"><div class="hd"><h2>Covered services</h2></div><div class="bd flush"><table><tbody>
+          ${["chatgpt.com", "claude.ai", "gemini.google.com", "copilot.microsoft.com", "chat.deepseek.com", "perplexity.ai", "chat.mistral.ai"].map(d => `<tr><td class="mono">${d}</td><td class="num muted">Paste · Send</td></tr>`).join("")}
+        </tbody></table></div></div>
+      </div>
+      <div class="card"><div class="hd"><h2>Verify</h2></div><div class="bd"><p class="muted" style="margin:0 0 10px">Copy this test credential and paste it into any covered service. It should be replaced before it appears.</p>
+        <div class="row"><span class="code-inline" id="tryText">AWS_ACCESS_KEY_ID=AKIAZ7Q2EXAMPLE4KEY1</span><button class="btn sm" id="copyTry">${ic("copy")}Copy</button></div></div></div>
+      <div class="note">${ic("info")}<div>Organisation-wide rollout: publish to the Microsoft Edge Add-ons store (free) or Chrome Web Store (one-time US$5 registration), or deploy by group policy.</div></div></div>`;
+    $("openExt").onclick = async () => { const r = await api("/api/local/open-folder", { which: "extension" }); toast(r.opened ? "Folder opened" : r.path); };
+    $("copyTry").onclick = () => copy($("tryText").textContent);
+  },
+
+  async integrations() {
+    const s = await api("/api/local/status"), on = s.claude_hook.installed;
+    $("main").innerHTML = header("Coding assistants", "Inspect prompts to AI coding tools and block commits that contain credentials.") + `
+      <div class="stack">
+      <div class="card"><div class="hd"><h2>Claude Code</h2><div class="right">${on ? `<span class="pill good">${ic("check")}Protected</span><button class="btn sm" id="claudeOff">Disable</button>` : `<button class="btn primary sm" id="claudeOn">Enable</button>`}</div></div>
+        <div class="bd"><p class="muted" style="margin:0">Runs as a <span class="code-inline">UserPromptSubmit</span> hook. Prompts containing secrets are blocked before they are sent, and each block is reported.</p>
+        <p class="sub" style="margin:10px 0 0">Updates <span class="code-inline">${esc(s.claude_hook.settings)}</span>. Existing settings are preserved and a backup is written alongside. Restart Claude Code to apply.</p></div></div>
+      <div class="card"><div class="hd"><h2>Git pre-commit</h2></div><div class="bd">
+        <p class="muted" style="margin:0 0 12px">Stops commits that add credentials, a common path for AI-generated code with hard-coded keys.</p>
+        <div class="row"><input id="repo" class="grow" placeholder="C:\\path\\to\\repository" style="min-width:260px"><button class="btn primary" id="gitOn">Protect repository</button></div>
+        <div id="gitMsg" style="margin-top:10px"></div></div></div>
+      <div class="card"><div class="hd"><h2>Command line</h2></div><div class="bd flush"><table><tbody>
+        <tr><td class="mono">python guard.py scan &lt;file&gt;</td><td class="muted">Report secrets in a file</td></tr>
+        <tr><td class="mono">python guard.py protect &lt;file&gt; -o safe.txt</td><td class="muted">Write a redacted copy</td></tr>
+        <tr><td class="mono">python guard.py restore &lt;file&gt; -o final.txt</td><td class="muted">Restore secrets from the vault</td></tr></tbody></table></div></div></div>`;
+    const set = async (install) => { await api("/api/local/integrations/claude", { install }); toast(install ? "Claude Code protection enabled. Restart Claude Code." : "Claude Code protection disabled"); route(); refreshStatus(); };
+    if ($("claudeOn")) $("claudeOn").onclick = () => set(true);
+    if ($("claudeOff")) $("claudeOff").onclick = () => set(false);
+    $("gitOn").onclick = async () => { try { const r = await api("/api/local/integrations/git", { repo: $("repo").value });
+      $("gitMsg").innerHTML = `<span class="pill good">${ic("check")}Protected</span> <span class="code-inline">${esc(r.hook)}</span>`; }
+      catch (e) { $("gitMsg").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+  },
+
+  async sim(sub) { await SIM.render(sub || SIM.tab); },
+  async hw(sub) { await HW.render(sub || HW.tab); },
+  async security() { await renderSecurity(); },
+
+  async settings() {
+    const st = INFO.local ? await api("/api/local/status") : null;
+    $("main").innerHTML = header("Settings", "Workspace security and system details.") + `
+      <div class="stack">
+      <div class="card"><div class="hd"><h2>Administrator password</h2></div><div class="bd">
+        <form id="pwForm" style="display:grid;gap:10px;max-width:380px">
+          <input id="oldPw" type="password" placeholder="Current password" autocomplete="current-password" required>
+          <input id="newPw1" type="password" placeholder="New password (minimum 8 characters)" autocomplete="new-password" minlength="8" required>
+          <div class="row"><button class="btn primary" type="submit">Update password</button><span id="pwMsg" class="sub"></span></div></form></div></div>
+      ${st ? `<div class="card"><div class="hd"><h2>System</h2></div><div class="bd flush"><table><tbody>
+        <tr><td style="width:30%">Protected identity</td><td>${esc(st.agent.employee || "–")}</td></tr>
+        <tr><td>Vault</td><td class="mono">${esc(st.vault.path)}</td></tr>
+        <tr><td>Extension</td><td class="mono">${esc(st.extension.path)}</td></tr>
+        <tr><td>Installation</td><td class="mono">${esc(st.project)}</td></tr>
+        <tr><td>Runtime</td><td>Python ${esc(st.python)}</td></tr></tbody></table></div></div>` : ""}
+      <div class="card"><div class="hd"><h2>Data handling</h2></div><div class="bd muted">The dashboard receives the person, device, time, secret type and channel for each interception. Secret values, prompts, source code and placeholder references are never transmitted.</div></div></div>`;
+    $("pwForm").onsubmit = async (e) => { e.preventDefault(); try { await api("/api/password", { old: $("oldPw").value, new: $("newPw1").value });
+      $("pwMsg").innerHTML = `<span style="color:var(--good)">Password updated</span>`; e.target.reset(); } catch (err) { $("pwMsg").innerHTML = `<span class="err">${esc(err.message)}</span>`; } };
+  },
+};
+
+// ============ RESEARCH: shared quantum helpers ============
+const Q = {
+  profile: "ideal", profiles: [], readiness: [], note: "", ops: [], circuit: "chsh", qasmVer: 2,
+  async load() { if (!this.profiles.length) { const r = await api("/api/local/quantum/profiles", {}); this.profiles = r.profiles; this.readiness = r.readiness; this.note = r.note; } },
+  prof() { return this.profiles.find(p => p.id === this.profile) || this.profiles[0]; },
+  q(path, body = {}) { return api("/api/local/quantum/" + path, { profile: this.profile, ...body }); },
+  tabs(base, list, active) {
+    return `<div class="labtabs">${list.map(([id, label, icon]) => `<button data-t="${id}" class="${id === active ? "on" : ""}">${ic(icon)}${label}</button>`).join("")}</div>`;
+  },
+  bindTabs(base) { document.querySelectorAll(".labtabs button").forEach(b => b.onclick = () => { location.hash = base + "/" + b.dataset.t; }); },
+  backendBar(rerender) {
+    return `<div class="card"><div class="bd row" style="gap:14px"><div><b>Backend</b><div class="sub">Which kind of machine the simulator imitates</div></div><span class="grow"></span>
+      <div class="seg" id="profSeg">${this.profiles.map(p => `<button data-p="${p.id}" class="${p.id === this.profile ? "on" : ""}">${esc(p.name)}</button>`).join("")}</div></div></div>`;
+  },
+  bindBackend(rerender) { document.querySelectorAll("#profSeg button").forEach(b => b.onclick = () => { this.profile = b.dataset.p; rerender(); }); },
+  defn(term, text) { return `<div class="defn"><b>${term}</b><span>${text}</span></div>`; },
+  matrix(m) { return `<div class="matrix"><span>${m[0][0]}</span><span>${m[0][1]}</span><span>${m[1][0]}</span><span>${m[1][1]}</span></div>`; },
+
+  drawBloch(el, [bx, by, bz]) {
+    const cx = 150, cy = 150, R = 105, az = -0.55, elv = 0.38;
+    const P = (x, y, z) => { const x1 = x * Math.cos(az) - y * Math.sin(az), y1 = x * Math.sin(az) + y * Math.cos(az);
+      return [cx + R * y1, cy - R * (z * Math.cos(elv) - x1 * Math.sin(elv)), x1]; };
+    const ring = (fn) => { let d = ""; for (let i = 0; i <= 72; i++) { const t = i / 72 * 2 * Math.PI, [sx, sy] = P(...fn(t)); d += (i ? "L" : "M") + sx.toFixed(1) + "," + sy.toFixed(1); } return d; };
+    const L = "var(--lab-line)", A = "var(--lab-ink-2)";
+    const axis = (v, label) => { const [x0, y0] = P(...v.map(c => -c)), [x1, y1] = P(...v), [lx, ly] = P(...v.map(c => c * 1.22));
+      return `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${A}" stroke-dasharray="3 3" opacity=".6"/><text x="${lx}" y="${ly + 4}" fill="${A}" font-size="12" font-family="JetBrains Mono, monospace" text-anchor="middle">${label}</text>`; };
+    const [tx, ty, depth] = P(bx, by, bz), [ox, oy] = P(0, 0, 0), op = depth < -0.2 ? .55 : 1, [bxl, byl] = P(0, 0, -1.22);
+    el.innerHTML = `<defs><radialGradient id="sph" cx="40%" cy="35%"><stop offset="0" stop-color="#1b2a3d"/><stop offset="1" stop-color="#0b1017"/></radialGradient>
+      <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--lab-accent)"/></marker></defs>
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#sph)" stroke="${L}"/>
+      <path d="${ring(t => [Math.cos(t), Math.sin(t), 0])}" fill="none" stroke="${L}"/>
+      <path d="${ring(t => [Math.cos(t), 0, Math.sin(t)])}" fill="none" stroke="${L}" opacity=".7"/>
+      <path d="${ring(t => [0, Math.cos(t), Math.sin(t)])}" fill="none" stroke="${L}" opacity=".7"/>
+      ${axis([0, 0, 1], "|0⟩")}${axis([1, 0, 0], "x |+⟩")}${axis([0, 1, 0], "y")}
+      <text x="${bxl}" y="${byl + 4}" fill="${A}" font-size="12" font-family="JetBrains Mono, monospace" text-anchor="middle">|1⟩</text>
+      <line x1="${ox}" y1="${oy}" x2="${tx}" y2="${ty}" stroke="var(--lab-accent)" stroke-width="2.5" marker-end="url(#arr)" opacity="${op}"/>
+      <circle cx="${tx}" cy="${ty}" r="4" fill="var(--lab-accent)" opacity="${op}"/>`;
+  },
+  hist(counts) {
+    const e = Object.entries(counts).slice(0, 16), max = Math.max(...e.map(x => x[1]), 1);
+    return `<div class="hist">${e.map(([, v]) => `<div class="b" style="height:${(v / max * 100).toFixed(1)}%"><span>${v}</span></div>`).join("")}</div>
+      <div class="hist-l">${e.map(([k]) => `<div>${esc(k)}</div>`).join("")}</div>`;
+  },
+  gauge(S) { const w = (v) => (Math.min(Math.max(v, 0), 3) / 3 * 100).toFixed(1) + "%";
+    return `<div class="gauge"><div class="fill" style="width:${w(S)}"></div><div class="mark" style="left:${w(2)}"><span>CLASSICAL LIMIT 2.000</span></div><div class="mark low" style="left:${w(2 * Math.SQRT2)}"><span>QUANTUM MAX 2.828</span></div></div>`; },
+  drawCircuit(c) {
+    const n = c.qubits, free = Array(n).fill(0), placed = [];
+    for (const op of c.ops) { const lo = Math.min(...op.q), hi = Math.max(...op.q), span = op.g === "cx" ? Array.from({length: hi - lo + 1}, (_, i) => lo + i) : op.q;
+      const col = Math.max(...span.map(q => free[q])); span.forEach(q => free[q] = col + 1); placed.push({ op, col }); }
+    const cols = Math.max(...free, 1), CW = 46, RH = 40, X0 = 46, W = X0 + cols * CW + 24, H = n * RH + 10;
+    const y = (q) => 22 + q * RH, x = (col) => X0 + col * CW + CW / 2, ink = "var(--lab-ink)", line = "#2a3a50", acc = "var(--lab-accent)";
+    let s = "";
+    for (let q = 0; q < n; q++) s += `<text x="8" y="${y(q) + 4}" fill="var(--lab-ink-2)" font-size="11.5" font-family="JetBrains Mono, monospace">q${q}</text><line x1="${X0 - 12}" x2="${W - 10}" y1="${y(q)}" y2="${y(q)}" stroke="${line}" stroke-width="1.5"/>`;
+    for (const { op, col } of placed) { const cx = x(col);
+      if (op.g === "barrier") { s += `<line x1="${cx}" x2="${cx}" y1="${y(Math.min(...op.q)) - 14}" y2="${y(Math.max(...op.q)) + 14}" stroke="#55657a" stroke-dasharray="3 3"/>`; continue; }
+      if (op.g === "cx") { const [ct, tg] = op.q; s += `<line x1="${cx}" x2="${cx}" y1="${y(ct)}" y2="${y(tg)}" stroke="${acc}" stroke-width="1.6"/><circle cx="${cx}" cy="${y(ct)}" r="4.5" fill="${acc}"/>
+        <circle cx="${cx}" cy="${y(tg)}" r="10" fill="var(--lab)" stroke="${acc}" stroke-width="1.6"/><path d="M${cx - 10},${y(tg)}H${cx + 10}M${cx},${y(tg) - 10}V${y(tg) + 10}" stroke="${acc}" stroke-width="1.6"/>`; continue; }
+      const q = op.q[0];
+      if (op.g === "measure") { s += `<rect x="${cx - 15}" y="${y(q) - 14}" width="30" height="28" rx="5" fill="#16202c" stroke="#55657a"/><path d="M${cx - 9},${y(q) + 6} A10,10 0 0 1 ${cx + 9},${y(q) + 6}" fill="none" stroke="${ink}" stroke-width="1.3"/><line x1="${cx}" y1="${y(q) + 6}" x2="${cx + 6}" y2="${y(q) - 6}" stroke="${ink}" stroke-width="1.3"/>`; continue; }
+      const label = op.g === "ry" ? "Ry" : op.g.toUpperCase(), wide = op.g === "ry";
+      s += `<rect x="${cx - (wide ? 19 : 15)}" y="${y(q) - 14}" width="${wide ? 38 : 30}" height="28" rx="5" fill="#0f2a3c" stroke="${acc}"/><text x="${cx}" y="${y(q) + 4.5}" fill="${acc}" font-size="12.5" font-weight="600" text-anchor="middle" font-family="JetBrains Mono, monospace">${label}</text>`;
+      if (op.p != null) s += `<text x="${cx}" y="${y(q) + 25}" fill="var(--lab-ink-2)" font-size="9.5" text-anchor="middle" font-family="JetBrains Mono, monospace">${(op.p / Math.PI).toFixed(3)}π</text>`; }
+    return `<svg width="${W}" height="${H + 8}" viewBox="0 0 ${W} ${H + 8}" role="img" aria-label="Circuit diagram">${s}</svg>`;
+  },
+};
+
+const GATES = [
+  { id: "x", name: "X", title: "Pauli-X (quantum NOT)", m: [["0", "1"], ["1", "0"]],
+    plain: "Flips the qubit: |0⟩ becomes |1⟩ and |1⟩ becomes |0⟩. The quantum version of a classical NOT.",
+    bloch: "Half turn (180°) around the x-axis: the arrow goes from the north pole to the south pole.",
+    use: "BB84 and Q-SEAL use X to encode the bit value 1." },
+  { id: "y", name: "Y", title: "Pauli-Y", m: [["0", "−i"], ["i", "0"]],
+    plain: "Flips the qubit and adds a phase (a complex sign). Measured in the standard way it looks like X, but the phase matters for interference.",
+    bloch: "Half turn around the y-axis.", use: "Appears in hardware noise: a random Y is one of the three error types the noise model applies." },
+  { id: "z", name: "Z", title: "Pauli-Z (phase flip)", m: [["1", "0"], ["0", "−1"]],
+    plain: "Leaves |0⟩ alone and flips the sign of |1⟩. Measurement probabilities don't change, but superpositions do: |+⟩ becomes |−⟩.",
+    bloch: "Half turn around the z-axis: the arrow swings around the equator.", use: "Phase errors on real hardware behave like random Z gates." },
+  { id: "h", name: "H", title: "Hadamard (superposition)", m: [["1/√2", "1/√2"], ["1/√2", "−1/√2"]],
+    plain: "Turns a definite state into an equal superposition: |0⟩ → (|0⟩+|1⟩)/√2. Measuring it gives 0 or 1 with 50% each. Applying H twice returns the original state.",
+    bloch: "Swaps the z-axis and the x-axis: the north pole moves to the equator at |+⟩.", use: "BB84 uses H to switch between the two measurement bases (+ and ×). The Bell pair starts with H." },
+  { id: "s", name: "S", title: "Phase gate (S)", m: [["1", "0"], ["0", "i"]],
+    plain: "Adds a quarter-turn phase to |1⟩. Two S gates make one Z.", bloch: "Quarter turn (90°) around the z-axis.", use: "Used here to show how phase moves a state around the equator." },
+  { id: "t", name: "T", title: "π/8 gate (T)", m: [["1", "0"], ["0", "e^{iπ/4}"]],
+    plain: "Adds an eighth-turn phase to |1⟩. Two T gates make one S.", bloch: "Eighth turn (45°) around the z-axis.", use: "A standard gate in quantum computing. Together with H it can approximate any single-qubit operation." },
+  { id: "ry:0.785398", name: "RY(θ)", title: "Y-rotation by angle θ", m: [["cos θ/2", "−sin θ/2"], ["sin θ/2", "cos θ/2"]],
+    plain: "Rotates the state by any angle θ. Here θ = π/4. It controls exactly how likely 0 or 1 becomes.",
+    bloch: "Turn by θ around the y-axis.", use: "The CHSH Bell test measures at angles 0, π/4, π/8 and 3π/8 using RY rotations." },
+];
+
+// ============ SIMULATION PAGE ============
+const SIM = {
+  tab: "guide",
+  list: [["guide", "How it works", "info"], ["gates", "Gates & qubit", "atom"], ["protocols", "Protocols", "play"], ["circuits", "Circuits & OpenQASM", "code"]],
+  async render(tab) {
+    await Q.load();
+    this.tab = this.list.some(t => t[0] === tab) ? tab : "guide";
+    $("main").innerHTML = header("Simulation",
+      "QShield's own quantum engine, written from the mathematics of quantum mechanics. Learn each building block, run the protocols, and export them for real hardware.",
+      `<span class="pill lab">EXECUTION · SIMULATED</span>`) + Q.tabs("sim", this.list, this.tab) + `<div id="tabBody"></div>`;
+    Q.bindTabs("sim");
+    await this[this.tab]();
+  },
+
+  async guide() {
+    $("tabBody").innerHTML = `<div class="stack">
+      <div class="g2">
+        <div class="card"><div class="hd"><h2>What simulation proves</h2></div><div class="bd"><ul class="ticks">
+          <li>${ic("check")}The protocols are implemented correctly. The engine reproduces textbook results, for example the Bell value S ≈ 2.83.</li>
+          <li>${ic("check")}The security numbers are right. Measured attack-detection rates match the theoretical formulas.</li>
+          <li>${ic("check")}The thresholds survive realistic noise. Emulated hardware errors do not trigger false alarms.</li>
+          <li>${ic("check")}The circuits are hardware-ready. Every exported OpenQASM file is re-parsed and re-run to confirm it.</li></ul></div></div>
+        <div class="card"><div class="hd"><h2>What simulation cannot prove</h2></div><div class="bd"><ul class="ticks no">
+          <li>${ic("x")}Physical security. A simulator is a normal computer, so its "qubits" are numbers that software could read.</li>
+          <li>${ic("x")}True quantum randomness. Measurement outcomes use the operating system's secure random generator.</li>
+          <li>${ic("x")}Behaviour of a specific real device. The hardware profiles are illustrative.</li>
+          <li>${ic("arrow")}These need a real quantum computer. See <a href="#hw">Real hardware</a>.</li></ul></div></div>
+      </div>
+      <div class="card"><div class="hd"><h2>How the engine runs a quantum program</h2></div><div class="bd">
+        <div class="flow">
+          <div><span>1</span><b>State vector</b><p>n qubits are stored as 2ⁿ complex numbers called amplitudes. One qubit: α|0⟩ + β|1⟩ with |α|² + |β|² = 1.</p></div>
+          <div><span>2</span><b>Gates</b><p>Each gate is a small matrix. Applying it multiplies the amplitudes: this is the entire "computation".</p></div>
+          <div><span>3</span><b>Measurement</b><p>Gives 0 with probability |α|², else 1. The state then collapses to the observed value.</p></div>
+          <div><span>4</span><b>Noise (optional)</b><p>After each gate a random X, Y or Z error may occur, and readouts may be misreported, imitating real hardware.</p></div>
+        </div>
+        <div class="lab" style="margin-top:16px"><div class="hd"><h2>Worked example · H on |0⟩</h2></div><div class="bd plain">
+          <pre>start         |0⟩              amplitudes [ 1.000 , 0.000 ]
+apply H       H × [1, 0]       amplitudes [ 0.707 , 0.707 ]     (1/√2 each)
+probabilities |0.707|² = 0.5   →  50% chance of 0, 50% chance of 1
+measure       result 1         state collapses to [ 0.000 , 1.000 ]</pre></div></div>
+      </div></div>
+      <div class="card"><div class="hd"><h2>Key terms</h2></div><div class="bd defs">
+        ${Q.defn("Qubit", "A quantum bit. It can be 0, 1, or a superposition of both until it is measured.")}
+        ${Q.defn("Superposition", "A combination of |0⟩ and |1⟩ at the same time, with amplitudes that set the odds of each result.")}
+        ${Q.defn("Amplitude", "A complex number attached to each possible outcome. Its squared size is the probability.")}
+        ${Q.defn("Measurement", "Reading a qubit. It returns 0 or 1 and destroys the superposition (collapse).")}
+        ${Q.defn("Entanglement", "Two qubits sharing one state, so their results are correlated more strongly than any classical system allows.")}
+        ${Q.defn("Basis", "The pair of states you measure against. '+' basis: |0⟩/|1⟩. '×' basis: |+⟩/|−⟩ (made with H).")}
+        ${Q.defn("Bloch sphere", "A picture of one qubit as an arrow. North pole = |0⟩, south pole = |1⟩, equator = equal superpositions.")}
+        ${Q.defn("No-cloning", "A theorem: an unknown quantum state cannot be copied. This is why eavesdroppers leave traces.")}
+        ${Q.defn("QBER", "Quantum bit error rate. The share of key bits that disagree. Above 11% the BB84 key is discarded.")}
+        ${Q.defn("Shots", "How many times a circuit is run. Quantum results are statistics, so circuits are repeated.")}
+        ${Q.defn("OpenQASM", "The open text format for quantum circuits. Most real quantum computers accept it.")}
+        ${Q.defn("Fidelity", "How close a real operation is to the ideal one. 99.9% fidelity means a 0.1% error rate.")}
+      </div></div>
+      <div class="card"><div class="hd"><h2>How to use this section</h2></div><div class="bd"><ol class="steps">
+        <li><b>Gates & qubit:</b> click gates and watch the qubit arrow move. Read what each gate does.</li>
+        <li><b>Protocols:</b> run BB84, the Bell test and Q-SEAL. Choose a backend to see how hardware noise changes the results.</li>
+        <li><b>Circuits & OpenQASM:</b> see each protocol as a circuit and download the file a real quantum computer would run.</li>
+        <li><b>Real hardware</b> (left menu): run the same files on an actual quantum computer.</li></ol></div></div></div>`;
+  },
+
+  async gates() {
+    $("tabBody").innerHTML = `<div class="gates-layout">
+      <div class="stack">${GATES.map(g => `<div class="card gate"><div class="bd">
+        <div class="row" style="align-items:flex-start;gap:16px">
+          <div class="gsym">${g.name}</div>
+          <div class="grow" style="min-width:220px"><b>${g.title}</b><p class="muted" style="margin:4px 0 8px">${g.plain}</p>
+            <div class="sub"><b>On the Bloch sphere:</b> ${g.bloch}</div><div class="sub" style="margin-top:3px"><b>In QShield:</b> ${g.use}</div></div>
+          <div style="text-align:center">${Q.matrix(g.m)}<button class="btn sm" data-g="${g.id}" style="margin-top:8px">Apply ${g.name.split("(")[0]}</button></div>
+        </div></div></div>`).join("")}
+        <div class="card gate"><div class="bd"><div class="row" style="align-items:flex-start;gap:16px"><div class="gsym">CX</div>
+          <div class="grow"><b>Controlled-NOT (two qubits)</b><p class="muted" style="margin:4px 0 8px">Flips the second qubit only when the first is 1. After H on the first qubit, CX creates an entangled Bell pair (|00⟩ + |11⟩)/√2: both always give the same result.</p>
+          <div class="sub"><b>In QShield:</b> the Bell test is built on this pair. See it in Circuits &amp; OpenQASM.</div></div></div></div></div>
+        <div class="card gate"><div class="bd"><div class="row" style="align-items:flex-start;gap:16px"><div class="gsym">M</div>
+          <div class="grow"><b>Measurement</b><p class="muted" style="margin:4px 0 8px">Reads the qubit: 0 with probability |α|², 1 with probability |β|². Afterwards the qubit is exactly the value read.</p>
+          <div class="sub"><b>In QShield:</b> an eavesdropper must measure to learn anything, and measuring in the wrong basis is what reveals them.</div></div></div></div></div>
+      </div>
+      <div class="sticky"><div class="lab"><div class="hd"><h2>Qubit q0</h2><div class="right"><button class="lbtn" id="qReset">RESET</button></div></div>
+        <div class="bd" style="display:grid;place-items:center"><svg id="bloch" viewBox="0 0 300 300" width="280" height="280" role="img" aria-label="Bloch sphere"></svg></div>
+        <div class="bd plain" style="border-top:1px solid var(--lab-line)"><div class="k" style="margin-bottom:6px">Circuit</div><pre id="seq"></pre>
+          <div class="readouts" id="readouts" style="margin-top:12px"></div>
+          <div class="row" style="margin-top:12px"><button class="lbtn go" id="qMeasure">${ic("play")} MEASURE ×1000</button></div>
+          <div id="measOut" class="muted mono" style="font-size:12px;margin-top:8px"></div></div></div></div></div>`;
+    document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { Q.ops.push(b.dataset.g); this.updateState(); });
+    $("qReset").onclick = () => { Q.ops = []; $("measOut").textContent = ""; this.updateState(); };
+    $("qMeasure").onclick = async () => { const r = await Q.q("state", { ops: Q.ops, shots: 1000 });
+      $("measOut").textContent = `Measured 1000 times: 0 → ${r.counts["0"]}, 1 → ${r.counts["1"]}  (${Q.prof().name})`; };
+    this.updateState();
+  },
+  async updateState() {
+    const r = await Q.q("state", { ops: Q.ops }), lbl = { h: "H", x: "X", y: "Y", z: "Z", s: "S", t: "T" };
+    $("seq").textContent = "|0⟩ " + Q.ops.map(o => "─[" + (lbl[o] || "RY") + "]").join("") + "─";
+    const [a, b] = r.amplitudes, f = (c) => `${c[0] >= 0 ? " " : ""}${c[0].toFixed(3)}${c[1] >= 0 ? "+" : "−"}${Math.abs(c[1]).toFixed(3)}i`;
+    $("readouts").innerHTML = `<div><div class="k">α · amplitude of |0⟩</div><div class="v acc" style="font-size:14px">${f(a)}</div></div>
+      <div><div class="k">β · amplitude of |1⟩</div><div class="v acc" style="font-size:14px">${f(b)}</div></div>
+      <div><div class="k">P(0)</div><div class="v">${pct(r.probabilities[0])}</div></div><div><div class="k">P(1)</div><div class="v">${pct(r.probabilities[1])}</div></div>`;
+    Q.drawBloch($("bloch"), r.bloch);
+  },
+
+  async protocols() {
+    const rerender = () => this.protocols();
+    const proto = (id, title, what, why, steps, controls) => `<div class="card"><div class="hd"><h2>${title}</h2><div class="right">${controls}</div></div>
+      <div class="bd"><div class="g3" style="gap:20px"><div><div class="k2">What it is</div><p class="muted">${what}</p></div><div><div class="k2">Why QShield uses it</div><p class="muted">${why}</p></div>
+        <div><div class="k2">How it runs</div><ol class="mini">${steps.map(s => `<li>${s}</li>`).join("")}</ol></div></div>
+        <div id="${id}Out"></div></div></div>`;
+    $("tabBody").innerHTML = `<div class="stack">${Q.backendBar()}
+      ${proto("bb", "BB84 quantum key distribution",
+        "A 1984 protocol by Bennett and Brassard for two parties to agree a secret key, where any eavesdropper is detectable by physics.",
+        "It creates the 256-bit master key that encrypts every secret in the QShield vault.",
+        ["Alice sends 2,048 qubits, each a random bit in a random basis (+ or ×).", "Bob measures each in a random basis.", "They keep positions where bases matched (about half).", "They compare a sample: errors above 11% mean a spy, so the key is discarded.", "The rest is hashed into a 256-bit key."],
+        `<button class="btn primary sm" id="bbRun">${ic("play")}Run</button><button class="btn sm danger" id="bbEve">Run with eavesdropper</button>`)}
+      ${proto("ch", "CHSH Bell test",
+        "An experiment on two entangled qubits. It produces a score S. Classical physics can never exceed 2. Quantum mechanics reaches 2√2 ≈ 2.828.",
+        "It proves the engine follows real quantum rules, and on real hardware it proves genuine entanglement.",
+        ["Create an entangled pair with H and CX.", "Measure the pair at four pairs of angles (RY rotations).", "For each, compute the correlation E between the two results.", "S = E₁ − E₂ + E₃ + E₄."],
+        `<button class="btn primary sm" id="chRun">${ic("play")}Run</button>`)}
+      ${proto("qs", "Q-SEAL · QShield original protocol",
+        "Each placeholder gets a one-time quantum seal: qubits prepared in secret random bases. Reading or copying the seal disturbs it. Status: original design, simulation-tested, not peer-reviewed.",
+        "A leaked placeholder becomes useless without its seal, and any copy attempt reveals itself.",
+        ["The vault prepares n qubits in secret bases (Wiesner coding).", "The holder returns the seal to redeem the secret.", "The vault measures in its secret bases and counts errors.", "Above 11% errors: tampered. Otherwise the secret is released and a fresh seal issued."],
+        `<select id="qsN" aria-label="Seal size"><option>64</option><option>128</option><option selected>256</option></select><button class="btn primary sm" id="qsRun">${ic("play")}Run</button>`)}</div>`;
+    Q.bindBackend(rerender);
+    const B = (x) => x == null ? "·" : x === "+" ? "+" : "×";
+    const runBB = async (eve, btn) => { btn.disabled = true; $("bbOut").innerHTML = `<div class="skeleton" style="height:80px;margin-top:14px"></div>`;
+      try { const r = await Q.q("bb84", { eve });
+        if (!r.trace.length) { $("bbOut").innerHTML = `<div class="note">${esc(r.message)}</div>`; return; }
+        $("bbOut").innerHTML = `<div class="lab" style="margin-top:16px"><div class="hd"><h2>Result · ${esc(Q.prof().name)}</h2><div class="right">${r.ok ? `<span class="ltag good">KEY ESTABLISHED</span>` : `<span class="ltag bad">EAVESDROPPER DETECTED · KEY DISCARDED</span>`}</div></div><div class="bd plain">
+          <div class="readouts"><div><div class="k">Qubits sent</div><div class="v">${r.n_qubits}</div></div><div><div class="k">Bases matched</div><div class="v">${r.sifted}</div></div>
+            <div><div class="k">Errors in sample</div><div class="v">${r.errors}/${r.sample}</div></div><div><div class="k">Error rate (limit 11%)</div><div class="v ${r.ok ? "good" : "bad"}">${pct(r.qber)}</div></div></div>
+          <div class="k" style="margin:16px 0 6px">First 16 qubits</div><div style="overflow-x:auto"><table class="qgrid"><tbody>
+            <tr><th>Alice bit</th>${r.trace.map(t => `<td>${t.alice_bit}</td>`).join("")}</tr>
+            <tr><th>Alice basis</th>${r.trace.map(t => `<td>${B(t.alice_basis)}</td>`).join("")}</tr>
+            ${eve ? `<tr><th>Eve basis</th>${r.trace.map(t => `<td style="color:var(--lab-bad)">${B(t.eve_basis)}</td>`).join("")}</tr>` : ""}
+            <tr><th>Bob basis</th>${r.trace.map(t => `<td>${t.lost ? "·" : B(t.bob_basis)}</td>`).join("")}</tr>
+            <tr><th>Bob result</th>${r.trace.map(t => `<td class="${t.lost ? "lost" : t.error ? "err" : t.kept ? "keep" : ""}">${t.lost ? "∅" : t.kept ? t.bob_bit : "–"}</td>`).join("")}</tr></tbody></table></div>
+          <p class="muted" style="font-size:12px;margin:10px 0 0"><span style="color:var(--lab-accent)">Blue</span>: kept for the key. –: bases differed, discarded. ∅: photon lost. <span style="color:var(--lab-bad)">Red</span>: wrong bit despite matching bases, the eavesdropper's signature.</p></div></div>`;
+      } finally { btn.disabled = false; } };
+    $("bbRun").onclick = (e) => runBB(false, e.currentTarget); $("bbEve").onclick = (e) => runBB(true, e.currentTarget);
+    $("chRun").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; $("chOut").innerHTML = `<div class="skeleton" style="height:80px;margin-top:14px"></div>`;
+      try { const r = await Q.q("chsh", { shots: 1500 });
+        $("chOut").innerHTML = `<div class="lab" style="margin-top:16px"><div class="hd"><h2>Result · ${esc(Q.prof().name)} · 6,000 pairs</h2><div class="right">${r.passed ? `<span class="ltag good">ABOVE CLASSICAL LIMIT</span>` : `<span class="ltag bad">WITHIN CLASSICAL LIMIT</span>`}</div></div><div class="bd plain">${Q.gauge(r.S)}<div class="v ${r.passed ? "good" : "bad"}" style="font-size:26px">S = ${r.S.toFixed(3)}</div></div></div>`;
+      } finally { b.disabled = false; } };
+    $("qsRun").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; $("qsOut").innerHTML = `<div class="skeleton" style="height:80px;margin-top:14px"></div>`;
+      try { const r = await Q.q("qseal", { qubits: +$("qsN").value, trials: 100 });
+        const rows = [["honest", "Honest holder returns the seal", true], ["noisy_channel", "Honest holder, 1% storage noise", true], ["inspected", "Attacker secretly reads the seal", false], ["clone_A", "Attacker's forged copy A", false], ["clone_B_after_A", "Attacker's forged copy B", false]];
+        $("qsOut").innerHTML = `<div class="lab" style="margin-top:16px"><div class="hd"><h2>Result · ${r.trials} trials · ${r.qubits}-qubit seals</h2></div><div class="bd plain" style="padding:0"><table><thead><tr><th>Scenario</th><th class="num">Accepted</th><th>Verdict</th></tr></thead><tbody>` +
+          rows.map(([k, l, good]) => { const v = r.results[k], ok = good ? v > .95 : v < .01;
+            return `<tr><td>${l}</td><td class="num mono">${pct(v)}</td><td>${ok ? `<span class="ltag good">AS DESIGNED</span>` : `<span class="ltag warn">WEAK AT THIS SIZE</span>`}</td></tr>`; }).join("") +
+          `</tbody></table></div><div class="bd plain"><div class="k" style="margin-bottom:6px">Theory: chance a forged seal is accepted</div><div class="readouts">${Object.entries(r.bounds).map(([n, v]) => `<div><div class="k">${n} qubits</div><div class="v ${+n === r.qubits ? "acc" : ""}" style="font-size:16px">${v.toExponential(1)}</div></div>`).join("")}</div></div></div>`;
+      } finally { b.disabled = false; } };
+  },
+
+  async circuits() {
+    const names = [["bell", "Bell pair"], ["chsh", "CHSH (4)"], ["bb84", "BB84"], ["qseal", "Q-SEAL"]];
+    $("tabBody").innerHTML = `<div class="stack">
+      <div class="note">${ic("info")}<div>A <b>circuit</b> is a quantum program: horizontal lines are qubits, boxes are gates, read left to right. <b>OpenQASM</b> is the same program as text. Each file below was exported, read back and executed on the engine to confirm it.</div></div>
+      <div class="row"><div class="seg" id="cSel">${names.map(([id, l]) => `<button data-c="${id}" class="${id === Q.circuit ? "on" : ""}">${l}</button>`).join("")}</div><span class="grow"></span>
+        <div class="seg" id="vSel"><button data-v="2" class="${Q.qasmVer === 2 ? "on" : ""}">OpenQASM 2.0</button><button data-v="3" class="${Q.qasmVer === 3 ? "on" : ""}">OpenQASM 3.0</button></div></div>
+      <div id="cOut"><div class="skeleton"></div></div>
+      <div class="card"><div class="hd"><h2>Run your own OpenQASM</h2><div class="right"><button class="btn primary sm" id="runQ">${ic("play")}Execute</button></div></div>
+        <div class="bd"><textarea id="userQasm" rows="8">OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncreg c[2];\nh q[0];\ncx q[0], q[1];\nmeasure q[0] -> c[0];\nmeasure q[1] -> c[1];</textarea>
+        <div class="sub" style="margin-top:6px">Supported: h, x, y, z, s, t, ry(θ), cx, measure, barrier · up to 16 qubits</div><div id="userOut" style="margin-top:12px"></div></div></div></div>`;
+    document.querySelectorAll("#cSel button").forEach(b => b.onclick = () => { Q.circuit = b.dataset.c; this.circuits(); });
+    document.querySelectorAll("#vSel button").forEach(b => b.onclick = () => { Q.qasmVer = +b.dataset.v; this.circuits(); });
+    $("runQ").onclick = async () => { try { const r = await Q.q("run-qasm", { qasm: $("userQasm").value, shots: 1000 });
+      $("userOut").innerHTML = `<div class="lab"><div class="bd plain"><div class="k" style="margin-bottom:6px">${r.qubits} qubits · ${r.ops} operations · 1000 shots</div>${Q.hist(r.counts)}</div></div>`; }
+      catch (e) { $("userOut").innerHTML = `<span class="err">${esc(e.message)}</span>`; } };
+    const r = await Q.q("circuits", { name: Q.circuit, shots: 500 });
+    $("cOut").innerHTML = r.circuits.map((c, i) => `<div class="lab" style="margin-bottom:16px"><div class="hd"><h2>${esc(c.name)}</h2><div class="right"><span class="ltag good">${ic("check")} VERIFIED</span>
+        <button class="lbtn" data-copy="${i}">${ic("copy")} COPY</button><button class="lbtn" data-dl="${i}">${ic("download")} .QASM</button></div></div>
+      <div class="bd"><div class="circuit">${Q.drawCircuit(c)}</div><div class="g2" style="margin-top:16px">
+        <div><div class="k" style="margin-bottom:6px">OpenQASM ${Q.qasmVer}.0</div><pre>${esc(Q.qasmVer === 2 ? c.qasm2 : c.qasm3)}</pre></div>
+        <div><div class="k" style="margin-bottom:6px">Results of this file on the engine · 500 shots</div>${Q.hist(c.counts)}
+        ${c.meta && c.meta.expected ? `<p class="muted" style="font-size:12px">An intact seal returns <span class="mono" style="color:var(--lab-accent)">${c.meta.expected}</span> in every shot.</p>` : ""}</div></div></div></div>`).join("");
+    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const c = r.circuits[+b.dataset.copy]; copy(Q.qasmVer === 2 ? c.qasm2 : c.qasm3); });
+    document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => { const i = +b.dataset.dl, c = r.circuits[i];
+      download(`qshield_${Q.circuit}${r.circuits.length > 1 ? "_" + (i + 1) : ""}_qasm${Q.qasmVer}.qasm`, Q.qasmVer === 2 ? c.qasm2 : c.qasm3); });
+  },
+};
+
+// ============ REAL HARDWARE PAGE ============
+const HW = {
+  tab: "overview",
+  list: [["overview", "Connecting to a quantum computer", "cpu"], ["run", "Run on hardware", "lock"]],
+  async render(tab) {
+    await Q.load();
+    this.tab = this.list.some(t => t[0] === tab) ? tab : "overview";
+    $("main").innerHTML = header("Real hardware",
+      "How QShield's protocols move from the simulator to a physical quantum computer, and the kit to do it.",
+      `<span class="pill lab">TARGET · PHYSICAL QPU</span>`) + Q.tabs("hw", this.list, this.tab) + `<div id="tabBody"></div>`;
+    Q.bindTabs("hw");
+    await this[this.tab]();
+  },
+
+  async overview() {
+    const st = (ok) => ok ? `<span class="stage done">${ic("check")}</span>` : `<span class="stage todo"></span>`;
+    $("tabBody").innerHTML = `<div class="stack">
+      <div class="card"><div class="hd"><h2>Simulation vs. a real quantum computer</h2></div><div class="bd flush" style="overflow-x:auto"><table><thead><tr><th></th><th>QShield simulator</th><th>Real quantum computer</th></tr></thead><tbody>
+        <tr><td><b>Qubits</b></td><td class="muted">Numbers in memory (complex amplitudes)</td><td class="muted">Physical systems: superconducting circuits, trapped ions, neutral atoms or photons</td></tr>
+        <tr><td><b>Gates</b></td><td class="muted">Any gate, exact matrix multiplication</td><td class="muted">Only the chip's native gates, on physically connected qubits. Circuits are <i>transpiled</i> first.</td></tr>
+        <tr><td><b>Errors</b></td><td class="muted">None, or emulated noise</td><td class="muted">Real gate errors, decoherence (qubits lose their state in microseconds to seconds), readout errors</td></tr>
+        <tr><td><b>Randomness</b></td><td class="muted">Operating-system secure random generator</td><td class="muted">Intrinsic quantum randomness</td></tr>
+        <tr><td><b>Access</b></td><td class="muted">Instant, unlimited, free</td><td class="muted">Cloud job queue: minutes to hours. Free tiers are limited, paid by time or shot.</td></tr>
+        <tr><td><b>What a result proves</b></td><td class="muted">The math and protocol logic are correct</td><td class="muted">The physics: e.g. S > 2 is impossible without genuine entanglement</td></tr>
+      </tbody></table></div></div>
+      <div class="card"><div class="hd"><h2>Where real quantum computers are</h2><div class="right"><span class="sub">Examples · availability and pricing change</span></div></div><div class="bd flush" style="overflow-x:auto"><table><thead><tr><th>Technology</th><th>Examples of providers</th><th>How to access</th><th>Fits QShield</th></tr></thead><tbody>
+        <tr><td><b>Superconducting</b></td><td class="muted">IBM Quantum, Rigetti, IQM</td><td class="muted">Cloud. IBM has offered a free tier with limited QPU time; check current terms.</td><td><span class="tag">CHSH</span> <span class="tag">Q-SEAL verify</span></td></tr>
+        <tr><td><b>Trapped ion</b></td><td class="muted">IonQ, Quantinuum</td><td class="muted">Cloud via Amazon Braket, Azure Quantum or direct</td><td><span class="tag">CHSH</span> <span class="tag">Q-SEAL verify</span></td></tr>
+        <tr><td><b>Neutral atom</b></td><td class="muted">QuEra, Pasqal</td><td class="muted">Cloud via Amazon Braket / Azure Quantum</td><td><span class="tag">Research</span></td></tr>
+        <tr><td><b>Photonic QKD</b></td><td class="muted">Commercial QKD vendors (e.g. Toshiba, ID Quantique)</td><td class="muted">Dedicated hardware on fibre links, purchased or leased</td><td><span class="tag">BB84</span></td></tr>
+      </tbody></table></div></div>
+      <div class="card"><div class="hd"><h2>What happens when QShield runs on hardware</h2></div><div class="bd"><div class="pipeline">
+        ${[["Export", "QShield writes the circuits as OpenQASM files"], ["Transpile", "The provider's compiler maps them to the chip's native gates and qubit layout"], ["Queue", "The job waits for its turn on the device"], ["Execute", "The chip runs each circuit for the requested number of shots"], ["Results", "Counts per outcome, e.g. {\"00\": 431, \"11\": 418, …}"], ["Import", "QShield reads the counts and computes the result"], ["Verify", "S > 2 confirms entanglement on that device"]].map(([t, d], i) => `<div><span>${i + 1}</span><b>${t}</b><p>${esc(d)}</p></div>`).join("")}
+      </div></div></div>
+      <div class="card"><div class="hd"><h2>Readiness by protocol</h2></div><div class="bd flush" style="overflow-x:auto"><table><thead><tr><th>Protocol</th><th>Hardware needed</th><th style="text-align:center">Simulated</th><th style="text-align:center">Noise-emulated</th><th style="text-align:center">OpenQASM</th><th style="text-align:center">Results import</th><th style="text-align:center">Hardware run</th></tr></thead><tbody>
+        ${Q.readiness.map(r => `<tr><td><b>${esc(r.protocol)}</b><div class="sub">${esc(r.available)}</div></td><td class="muted" style="max-width:260px">${esc(r.hardware)}</td>
+          ${["simulated", "noise_emulated", "qasm_export", "results_import", "hardware_run"].map(k => `<td style="text-align:center">${st(r.stages[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>
+      <div class="note">${ic("lock")}<div>The run kit and hardware results are in <a href="#hw/run">Run on hardware</a>, protected by a separate hardware password.</div></div></div>`;
+  },
+
+  async run() {
+    const s = await api("/api/local/hardware/status", {});
+    if (!s.unlocked && s.demo && !s.password_set) {
+      $("tabBody").innerHTML = `<div class="lockbox card"><div class="bd" style="text-align:center;padding:40px 24px">
+        <div class="lockicon">${ic("lock")}</div><h2 style="margin:14px 0 6px">Restricted area</h2>
+        <p class="muted" style="max-width:440px;margin:0 auto">The real-hardware run kit is private. On the public demo it stays locked. Contact the QShield team for access.</p></div></div>`;
+      return;
+    }
+    if (!s.unlocked) return this.lockScreen(s.password_set);
+    const runs = (await api("/api/local/hardware/runs", {})).runs;
+    $("tabBody").innerHTML = `<div class="stack">
+      <div class="card"><div class="bd row"><span class="pill good">${ic("check")}Unlocked</span><span class="sub">Locks automatically after 30 minutes.</span><span class="grow"></span><button class="btn sm" id="lockBtn">${ic("lock")}Lock now</button></div></div>
+      <div class="card"><div class="hd"><h2>1 · Choose a provider</h2></div><div class="bd"><div class="g2">
+        <div class="provider"><b>IBM Quantum</b><span class="tag">Superconducting</span><p class="muted">Has offered a free tier with limited QPU time. Runner: <span class="code-inline">run_ibm.py</span> (Qiskit).</p></div>
+        <div class="provider"><b>Amazon Braket</b><span class="tag">IonQ · Rigetti · IQM · more</span><p class="muted">Paid per task and shot. Free local simulator for testing. Runner: <span class="code-inline">run_braket.py</span>.</p></div></div>
+        <p class="sub" style="margin:12px 0 0">Plans and prices change. Check the provider's current terms before running on a QPU.</p></div></div>
+      <div class="card"><div class="hd"><h2>2 · Download the run kit</h2><div class="right"><a class="btn primary sm" href="/api/local/hardware/kit.zip">${ic("download")}Download kit</a></div></div>
+        <div class="bd muted">Contains the four CHSH circuits (OpenQASM 2.0 and 3.0, generated and verified by QShield), the IBM and Braket runners, and a README.</div></div>
+      <div class="card"><div class="hd"><h2>3 · Run it</h2></div><div class="bd"><div class="g2">
+        <div><div class="k2">IBM Quantum</div><pre class="term">pip install qiskit qiskit-ibm-runtime
+
+# free test: whole pipeline on a local simulator
+python run_ibm.py --dry-run
+
+# real quantum computer
+set IBM_QUANTUM_TOKEN=your-api-key
+set IBM_QUANTUM_INSTANCE=your-instance-crn
+python run_ibm.py</pre></div>
+        <div><div class="k2">Amazon Braket</div><pre class="term">pip install amazon-braket-sdk
+
+# free test: Braket local simulator
+python run_braket.py --device local
+
+# real quantum computer (paid)
+aws configure
+python run_braket.py --device &lt;QPU device ARN&gt;</pre></div></div>
+        <p class="sub" style="margin:12px 0 0">Each runner writes <span class="code-inline">qshield_results.json</span>. On Mac/Linux use <span class="code-inline">export</span> instead of <span class="code-inline">set</span>.</p></div></div>
+      <div class="card"><div class="hd"><h2>4 · Import results</h2><div class="right"><label class="btn sm">${ic("upload")}Choose qshield_results.json<input type="file" id="resFile" accept=".json,application/json" hidden></label></div></div>
+        <div class="bd"><textarea id="resText" rows="5" placeholder="…or paste the contents of qshield_results.json here"></textarea>
+          <div class="row" style="margin-top:10px"><button class="btn primary" id="impBtn">Compute result</button></div><div id="impOut"></div></div></div>
+      <div class="card"><div class="hd"><h2>5 · Run history</h2><div class="right"><span class="sub">Evidence log of every imported run</span></div></div><div class="bd flush">${runs.length ? `<table><thead><tr><th>Date</th><th>Provider</th><th>Device</th><th>Type</th><th class="num">Shots</th><th class="num">S</th><th>Verdict</th></tr></thead><tbody>` +
+        runs.map(r => `<tr><td class="muted">${esc(fmtTime(r.ts))}</td><td>${esc(r.provider)}</td><td class="mono">${esc(r.backend)}</td><td>${r.dry_run ? `<span class="tag">Dry run</span>` : `<span class="pill good">Real QPU</span>`}</td>
+          <td class="num">${r.shots ?? "–"}</td><td class="num mono">${r.s_value.toFixed(3)}</td><td>${r.s_value > 2 ? `<span class="status" style="color:var(--good)">${ic("check")}Entangled</span>` : `<span class="status" style="color:var(--warn)">${ic("alert")}Classical range</span>`}</td></tr>`).join("") + "</tbody></table>"
+        : empty("No runs yet", "Import a dry run first, then a real-device run.")}</div></div></div>`;
+    $("lockBtn").onclick = async () => { await api("/api/local/hardware/lock", {}); this.run(); };
+    $("resFile").onchange = async (e) => { const f = e.target.files[0]; if (f) $("resText").value = await f.text(); };
+    $("impBtn").onclick = async () => { try {
+        const r = await api("/api/local/hardware/import", { results: JSON.parse($("resText").value) });
+        $("impOut").innerHTML = `<div class="lab" style="margin-top:14px"><div class="hd"><h2>${esc(r.run.provider)} · ${esc(r.run.backend)}</h2><div class="right">${r.run.dry_run ? `<span class="ltag warn">DRY RUN · SIMULATOR</span>` : `<span class="ltag acc">REAL QPU</span>`}</div></div><div class="bd plain">
+          <div class="readouts">${r.chsh.E.map((e, i) => `<div><div class="k">E${i + 1}</div><div class="v" style="font-size:16px">${e >= 0 ? "+" : ""}${e.toFixed(3)}</div></div>`).join("")}</div>${Q.gauge(r.chsh.S)}
+          <div class="row"><div class="v ${r.chsh.quantum ? "good" : "bad"}" style="font-size:26px">S = ${r.chsh.S.toFixed(3)}</div><span class="grow"></span>${r.chsh.quantum ? `<span class="ltag good">ENTANGLEMENT DEMONSTRATED</span>` : `<span class="ltag bad">WITHIN CLASSICAL LIMIT</span>`}</div></div></div>`;
+        setTimeout(() => this.run(), 2500);
+      } catch (e) { $("impOut").innerHTML = `<div class="err">${esc(e.message === "Unexpected end of JSON input" ? "Paste or choose a results file first." : e.message)}</div>`; } };
+  },
+
+  lockScreen(isSet) {
+    $("tabBody").innerHTML = `<div class="lockbox card"><div class="bd" style="text-align:center;padding:40px 24px">
+      <div class="lockicon">${ic("lock")}</div><h2 style="margin:14px 0 6px">${isSet ? "Hardware area locked" : "Protect the hardware area"}</h2>
+      <p class="muted" style="max-width:420px;margin:0 auto 18px">${isSet ? "Enter the hardware password to open the run kit and results." : "Choose a separate password for the real-hardware run kit and results. It is different from the admin password."}</p>
+      <form id="hwForm" style="max-width:320px;margin:0 auto;display:grid;gap:10px">
+        <input id="hwPw" type="password" placeholder="${isSet ? "Hardware password" : "New hardware password (8+ characters)"}" autocomplete="${isSet ? "current-password" : "new-password"}" minlength="8" required>
+        ${isSet ? "" : `<input id="hwPw2" type="password" placeholder="Confirm password" autocomplete="new-password" minlength="8" required>`}
+        <button class="btn primary" type="submit" style="justify-content:center">${isSet ? "Unlock" : "Set password and unlock"}</button><div class="err" id="hwErr"></div></form></div></div>`;
+    setTimeout(() => $("hwPw").focus(), 50);
+    $("hwForm").onsubmit = async (e) => { e.preventDefault();
+      try { if (isSet) await api("/api/local/hardware/unlock", { password: $("hwPw").value });
+        else { if ($("hwPw").value !== $("hwPw2").value) throw new Error("Passwords do not match."); await api("/api/local/hardware/set-password", { password: $("hwPw").value }); }
+        this.run(); } catch (err) { $("hwErr").textContent = err.message; } };
+  },
+};
+
+// ============ SECURITY PAGE ============
+async function renderSecurity() {
+  const row = (threat, status, how, risk) => `<tr><td><b>${threat}</b></td><td>${status === "yes" ? `<span class="status" style="color:var(--good)">${ic("check")}Protected</span>` : status === "partial" ? `<span class="status" style="color:var(--warn)">${ic("alert")}Partial</span>` : `<span class="status" style="color:var(--bad)">${ic("x")}Not protected</span>`}</td><td class="muted">${how}</td><td class="muted">${risk}</td></tr>`;
+  $("main").innerHTML = header("Security", "Can QShield be hacked? An honest threat model, and an open challenge to prove it.",
+    `<a class="btn primary" href="/api/local/security/challenge.zip">${ic("download")}Generate challenge package</a>`) + `
+    <div class="stack">
+    <div class="note">${ic("info")}<div><b>No system is unhackable.</b> Security means knowing exactly what is protected, what is not, and inviting others to test it. This page lists both.</div></div>
+    <div class="card"><div class="hd"><h2>Threat model</h2></div><div class="bd flush" style="overflow-x:auto"><table><thead><tr><th>Threat</th><th>Status</th><th>How QShield handles it</th><th>Remaining risk</th></tr></thead><tbody>
+      ${row("Secret pasted or typed into an AI chat", "yes", "Browser extension replaces secrets on paste and on send", "Other apps, screenshots, unusual or obfuscated secret formats")}
+      ${row("Secret in a prompt to an AI coding tool", "partial", "Claude Code hook blocks the prompt", "Other coding assistants are not hooked yet")}
+      ${row("Secret committed to a git repository", "partial", "Pre-commit hook blocks the commit", "Can be skipped with git commit --no-verify")}
+      ${row("Leaked placeholder", "yes", "A placeholder is a random reference; the value is only in the local vault", "None without the vault and its key")}
+      ${row("Stolen vault file", "yes", "AES-256-GCM; the key is stored separately", "If the key file is stolen too, secrets can be decrypted")}
+      ${row("Malware running as the employee", "no", "Outside QShield's protection", "It can read the key file and memory. Planned: OS keychain / TPM key storage")}
+      ${row("A website calling the local agent", "yes", "Agent accepts only the extension's origin; no restore endpoint exists", "Local software without an Origin header can still submit text")}
+      ${row("Password guessing on the dashboard", "yes", "scrypt password hashing, 10 attempts per 15 minutes", "Weak passwords remain weak")}
+      ${row("Network eavesdropping on dashboard traffic", "partial", "Only types and counts are sent, never secrets", "Plain HTTP: put the dashboard behind HTTPS for network use")}
+      ${row("Future quantum computers", "partial", "AES-256 keeps about 128-bit security against Grover's algorithm", "The simulated BB84 gives no physical guarantee until run on QKD hardware")}
+    </tbody></table></div></div>
+    <div class="g2">
+      <div class="card"><div class="hd"><h2>Open Challenge</h2><span class="pill lab" style="margin-left:6px">CAPTURE THE FLAG</span></div><div class="bd">
+        <p class="muted" style="margin-top:0">A realistic leak: the attacker has the placeholder that reached an AI chat <b>and</b> the employee's encrypted vault file. Can they recover the secret?</p>
+        <ol class="steps"><li>Click <b>Generate challenge package</b>. A fresh vault is created with a hidden flag, then its key is destroyed. Nobody, including you, can decrypt it.</li>
+          <li>Publish the zip (for example on GitHub) together with the QShield source code.</li>
+          <li>Anyone who recovers the flag proves it by matching the SHA-256 printed in <span class="code-inline">CHALLENGE.md</span>.</li>
+          <li>Code flaws and detection bypasses also count. Rules and reporting are in the package.</li></ol></div></div>
+      <div class="card"><div class="hd"><h2>Detection challenge</h2></div><div class="bd">
+        <p class="muted" style="margin-top:0">Try to write a real-format credential that QShield misses. Misses become new detection rules.</p>
+        <textarea id="secTry" rows="4" placeholder='e.g. token: "ghp_..." or a connection string'></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="secBtn">Test detection</button></div><div id="secOut" style="margin-top:10px"></div></div></div>
+    </div></div>`;
+  $("secBtn").onclick = async () => { const r = await api("/api/local/scan", { text: $("secTry").value });
+    $("secOut").innerHTML = r.count ? `<span class="pill good">${ic("check")}Caught ${r.count}</span> ` + r.findings.map(f => `<span class="tag">${nice(f.kind)}</span>`).join(" ")
+      : `<span class="pill warn">${ic("alert")}Not detected</span> <span class="sub">If this is a real credential format, it is a valid finding.</span>`; };
+}
+
+// ============ command palette ============
+let palSel = 0;
+function openPalette() { $("palette").style.display = "block"; $("palInput").value = ""; renderPalette(); $("palInput").focus(); }
+function closePalette() { $("palette").style.display = "none"; }
+function palItems() { const q = $("palInput").value.toLowerCase();
+  const extra = INFO.local ? [["sim/guide", "Simulation · How it works", "info"], ["sim/gates", "Simulation · Gates & qubit", "atom"], ["sim/protocols", "Simulation · Protocols", "play"],
+    ["sim/circuits", "Simulation · Circuits & OpenQASM", "code"], ["hw/overview", "Real hardware · Connecting", "cpu"], ["hw/run", "Real hardware · Run on hardware", "lock"]] : [];
+  return [...visiblePages().map(p => [p.id, p.label, p.icon]), ...extra].filter(([, l]) => l.toLowerCase().includes(q)); }
+function renderPalette() { const items = palItems(); palSel = Math.min(palSel, Math.max(items.length - 1, 0));
+  $("palItems").innerHTML = items.map(([id, l, icn], i) => `<div class="it ${i === palSel ? "sel" : ""}" data-id="${id}">${ic(icn)}${esc(l)}</div>`).join("") || `<div class="empty">No matches</div>`;
+  document.querySelectorAll("#palItems .it").forEach(el => el.onclick = () => { location.hash = el.dataset.id; closePalette(); }); }
+$("palInput").addEventListener("input", () => { palSel = 0; renderPalette(); });
+$("palInput").addEventListener("keydown", (e) => { const items = palItems();
+  if (e.key === "ArrowDown") { palSel = Math.min(palSel + 1, items.length - 1); renderPalette(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { palSel = Math.max(palSel - 1, 0); renderPalette(); e.preventDefault(); }
+  if (e.key === "Enter" && items[palSel]) { location.hash = items[palSel][0]; closePalette(); }
+  if (e.key === "Escape") closePalette(); });
+$("palette").addEventListener("click", (e) => { if (e.target.id === "palette") closePalette(); });
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !$("consoleView").classList.contains("hidden")) { e.preventDefault(); openPalette(); } });
+$("openPalette").onclick = openPalette;
+
+// ============ boot ============
+async function enterConsole() {
+  INFO = await api("/api/info");
+  $("authView").classList.add("hidden"); $("consoleView").classList.remove("hidden");
+  document.querySelector("#menu .who").textContent = INFO.visitor ? "Demo visitor" : "Signed in as administrator";
+  $("avatar").textContent = INFO.visitor ? "D" : "A";
+  if (INFO.demo) $("wsName").textContent = "Public demo";
+  buildNav(); refreshStatus(); route();
+}
+$("setupForm").onsubmit = async (e) => { e.preventDefault(); $("setupErr").textContent = "";
+  if ($("newpw").value !== $("newpw2").value) return $("setupErr").textContent = "Passwords do not match.";
+  try { await api("/api/setup", { password: $("newpw").value }); await enterConsole(); } catch (err) { $("setupErr").textContent = err.message; } };
+$("loginForm").onsubmit = async (e) => { e.preventDefault(); $("loginErr").textContent = "";
+  try { await api("/api/login", { password: $("pw").value }); $("pw").value = ""; await enterConsole(); }
+  catch (err) { $("loginErr").textContent = err.message === "wrong password" ? "Incorrect password." : err.message; } };
+$("demoBtn").onclick = async () => { $("demoErr").textContent = "";
+  try { await api("/api/demo", {}); await enterConsole(); } catch (err) { $("demoErr").textContent = err.message; } };
+$("logoutLink").onclick = async (e) => { e.preventDefault(); await api("/api/logout", {}); showAuth("login"); };
+$("avatar").onclick = (e) => { e.stopPropagation(); const m = $("menu"); m.style.display = m.style.display === "block" ? "none" : "block"; };
+document.addEventListener("click", () => $("menu").style.display = "none");
+$("menuBtn").onclick = () => $("side").classList.toggle("open");
+window.addEventListener("hashchange", route);
+let _rz; window.addEventListener("resize", () => { clearTimeout(_rz); _rz = setTimeout(() => { if ($("dayChart")) route(); }, 400); });
+
+(async () => {
+  const info = await fetch("/api/info").then(r => r.json()); INFO = info;
+  if (!info.initialized) showAuth(info.local ? "setup" : "login");
+  else if (info.logged_in) enterConsole();
+  else showAuth("login");
+})();
+</script>
+</body>
+</html>

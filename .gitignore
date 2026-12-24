@@ -1,0 +1,4 @@
+# Never commit the vault or its key
+.qshield/
+__pycache__/
+*.pyc

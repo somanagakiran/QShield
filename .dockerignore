@@ -1,0 +1,9 @@
+.qshield
+.qshield-server
+.git
+**/__pycache__
+tests
+docs
+examples
+*.bat
+.env

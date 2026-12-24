@@ -1,0 +1,13 @@
+# Render blueprint: one free web service running the QShield public demo.
+# Secrets are NOT stored here. Set them in the Render dashboard (Environment tab).
+services:
+  - type: web
+    name: qshield-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: QSHIELD_ADMIN_PASSWORD
+        sync: false
+      - key: QSHIELD_HW_PASSWORD
+        sync: false
